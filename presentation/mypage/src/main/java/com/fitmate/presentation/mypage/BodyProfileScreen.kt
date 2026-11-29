@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import com.fitmate.domain.model.MemberInfo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,7 +27,11 @@ import com.fitmate.presentation.designsystem.theme.*
 @Composable
 fun BodyProfileScreen(
     onBack: () -> Unit = {},
-    onSave: () -> Unit = {}
+    onSave: () -> Unit = {},
+    member: MemberInfo? = null,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRetry: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -37,6 +42,20 @@ fun BodyProfileScreen(
             title = "운동 프로필",
             onBack = onBack
         )
+
+        if (member == null) {
+            if (isLoading) {
+                SettingsLoadingContent()
+            } else {
+                SettingsErrorContent(
+                    message = errorMessage
+                        ?: "회원 정보를 불러오지 못했어요.",
+                    onRetry = onRetry
+                )
+            }
+
+            return@Column
+        }
 
         Column(
             modifier = Modifier
@@ -112,7 +131,7 @@ fun BodyProfileScreen(
                 Column {
                     BodyProfileInfoRow(
                         label = "성별",
-                        value = "여성"
+                        value = member.gender.toUiLabel()
                     )
 
                     HorizontalDivider(
@@ -122,7 +141,7 @@ fun BodyProfileScreen(
 
                     BodyProfileInfoRow(
                         label = "나이",
-                        value = "28세"
+                        value = "${member.age}세"
                     )
 
                     HorizontalDivider(
@@ -132,7 +151,7 @@ fun BodyProfileScreen(
 
                     BodyProfileInfoRow(
                         label = "키",
-                        value = "163cm"
+                        value = "${member.height.toProfileNumber()}cm"
                     )
 
                     HorizontalDivider(
@@ -142,7 +161,9 @@ fun BodyProfileScreen(
 
                     BodyProfileInfoRow(
                         label = "몸무게",
-                        value = "70.0kg"
+                        value = member.weight?.let {
+                            "${it.toProfileNumber()}kg"
+                        } ?: "미등록"
                     )
                 }
             }
@@ -164,7 +185,7 @@ fun BodyProfileScreen(
             BodyProfileSettingCard(
                 iconRes = R.drawable.ic_profile_goal,
                 label = "운동 목표",
-                value = "체지방 감량"
+                value = member.primaryGoal.toUiLabel()
             )
 
             Spacer(Modifier.height(8.dp))
@@ -173,7 +194,7 @@ fun BodyProfileScreen(
             BodyProfileSettingCard(
                 iconRes = R.drawable.ic_profile_method,
                 label = "운동 방법",
-                value = "균형형"
+                value = member.goalStrategy.toUiLabel()
             )
 
             Spacer(Modifier.height(8.dp))
@@ -182,7 +203,7 @@ fun BodyProfileScreen(
             BodyProfileSettingCard(
                 iconRes = R.drawable.ic_profile_experience,
                 label = "운동 경력",
-                value = "중급"
+                value = member.exerciseLevel.toUiLabel()
             )
 
             Spacer(Modifier.height(8.dp))
@@ -191,7 +212,7 @@ fun BodyProfileScreen(
             BodyProfileSettingCard(
                 iconRes = R.drawable.ic_profile_calendar,
                 label = "운동 가능 조건",
-                value = "주 4회 · 60분"
+                value = "주 ${member.weeklyFrequency}회 · ${member.sessionMinutes}분"
             )
 
             Spacer(Modifier.height(8.dp))
@@ -200,7 +221,9 @@ fun BodyProfileScreen(
             BodyProfileSettingCard(
                 iconRes = R.drawable.ic_profile_injury,
                 label = "부담 부위",
-                value = "없음"
+                value = member.avoidBodyAreas
+                    .joinToString(", ") { it.toUiLabel() }
+                    .ifBlank { "없음" }
             )
         }
     }
