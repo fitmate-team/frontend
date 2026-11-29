@@ -43,6 +43,7 @@ import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.Blue700
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.ShapeLarge
+import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.Spacing5
@@ -148,6 +149,7 @@ private fun RoutineMethodCard(
             Spacer(modifier = Modifier.width(Spacing4))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold), color = titleColor)
+                Spacer(modifier = Modifier.height(Spacing1))
                 Text(text = description, style = fitMateTextStyle(13.sp, 19.sp), color = TextSecondary)
             }
             Spacer(modifier = Modifier.width(Spacing4))

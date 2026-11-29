@@ -33,6 +33,7 @@ import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Gray300
 import com.fitmate.presentation.designsystem.theme.ShapeLarge
 import com.fitmate.presentation.designsystem.theme.ShapeMedium
+import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing6
 import com.fitmate.presentation.designsystem.theme.TextPrimary
@@ -76,7 +77,7 @@ fun SelectableExerciseItem(
             )
         }
         Spacer(modifier = Modifier.width(Spacing6))
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing1)) {
             Text(
                 text = title,
                 style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold),

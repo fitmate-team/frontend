@@ -36,6 +36,7 @@ import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Gray200
 import com.fitmate.presentation.designsystem.theme.Gray50
 import com.fitmate.presentation.designsystem.theme.IconSizeMedium
+import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing2
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing4
@@ -87,7 +88,8 @@ fun RoutineDayItem(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = Spacing4)
+                .padding(start = Spacing4),
+            verticalArrangement = Arrangement.spacedBy(Spacing1)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
