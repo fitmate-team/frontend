@@ -1,82 +1,131 @@
 package com.fitmate.wear
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fitmate.presentation.designsystem.theme.White
+import com.fitmate.wear.component.WatchPillButton
+import com.fitmate.wear.component.WatchScreen
+import com.fitmate.wear.component.watchTextStyle
+import com.fitmate.wear.data.TodayWorkoutState
 import kotlinx.coroutines.delay
 
-private const val AddRestSeconds = 30
-
 // 워치 운동 흐름: 시작 → 세트 완료 → 휴식 → ... → 운동 끝
-// 심박수가 너무 높으면 HeartRateWarning으로 넘어간다 (심박 센서 연동 전이라 아직 진입 경로 없음)
+// 운동 중 심박수가 기준을 넘으면 HeartRateWarning으로 넘어간다
 @Composable
 fun WatchWorkoutApp(
-    workout: WatchWorkout = SampleWatchWorkout,
+    viewModel: WatchWorkoutViewModel,
     onFinish: () -> Unit = {}
 ) {
-    var step by remember { mutableStateOf<WatchStep>(WatchStep.Ready) }
-    var startedAt by remember { mutableLongStateOf(0L) }
+    val today by viewModel.todayWorkout.collectAsStateWithLifecycle()
+    val step by viewModel.step.collectAsStateWithLifecycle()
+    val activeWorkout by viewModel.activeWorkout.collectAsStateWithLifecycle()
+    val synced by viewModel.synced.collectAsStateWithLifecycle()
 
-    fun startRest(next: WatchProgress) {
-        step = WatchStep.Resting(next = next, totalSeconds = workout.restSeconds)
+    // 운동 중에는 화면을 켜 둔다 (심박 경고 / 휴식 타이머)
+    val active = step is WatchStep.Exercising || step is WatchStep.Resting || step is WatchStep.HeartRateWarning
+    val view = LocalView.current
+    DisposableEffect(active) {
+        view.keepScreenOn = active
+        onDispose { view.keepScreenOn = false }
     }
 
     BackHandler(enabled = step is WatchStep.Resting || step is WatchStep.HeartRateWarning) {
         // 휴식 / 경고 화면에서 뒤로가면 휴식을 건너뛴다
-        when (val current = step) {
-            is WatchStep.Resting -> step = WatchStep.Exercising(current.next)
-            is WatchStep.HeartRateWarning -> startRest(current.next)
+        when (step) {
+            is WatchStep.Resting -> viewModel.endRest()
+            is WatchStep.HeartRateWarning -> viewModel.restFromWarning()
             else -> Unit
         }
     }
 
+    val workout = activeWorkout ?: (today as? TodayWorkoutState.Ready)?.workout
     when (val current = step) {
-        WatchStep.Ready -> WatchStartScreen(
-            workout = workout,
-            onStart = {
-                startedAt = SystemClock.elapsedRealtime()
-                step = WatchStep.Exercising(WatchProgress(0, 0))
-            }
-        )
+        WatchStep.Ready -> when (val state = today) {
+            TodayWorkoutState.Loading -> WatchMessageScreen(message = "휴대폰에서 오늘 운동을\n불러오고 있어요")
+            is TodayWorkoutState.Empty -> WatchMessageScreen(
+                message = state.message,
+                actionText = "다시 시도",
+                onAction = viewModel::retry
+            )
+            is TodayWorkoutState.Ready -> WatchStartScreen(
+                workout = state.workout,
+                onStart = viewModel::start
+            )
+        }
 
-        is WatchStep.Exercising -> WatchExerciseScreen(
-            exercise = workout.exercises[current.progress.exerciseIndex],
-            setIndex = current.progress.setIndex,
-            onComplete = {
-                val next = workout.nextAfter(current.progress)
-                if (next == null) {
-                    val elapsedMillis = SystemClock.elapsedRealtime() - startedAt
-                    step = WatchStep.Finished(elapsedMinutes = (elapsedMillis / 60_000).toInt())
-                } else {
-                    startRest(next)
-                }
-            }
-        )
+        is WatchStep.Exercising -> workout?.let {
+            WatchExerciseScreen(
+                exercise = it.exercises[current.progress.exerciseIndex],
+                setIndex = current.progress.setIndex,
+                onComplete = viewModel::completeSet
+            )
+        }
 
-        is WatchStep.HeartRateWarning -> WatchHeartRateWarningScreen(
-            onRest = { startRest(current.next) }
-        )
+        is WatchStep.HeartRateWarning -> WatchHeartRateWarningScreen(onRest = viewModel::restFromWarning)
 
-        is WatchStep.Resting -> RestCountdown(
-            workout = workout,
-            resting = current,
-            onAddTime = { step = current.copy(totalSeconds = current.totalSeconds + AddRestSeconds) },
-            onDone = { step = WatchStep.Exercising(current.next) }
-        )
+        is WatchStep.Resting -> workout?.let {
+            RestCountdown(
+                workout = it,
+                resting = current,
+                onAddTime = viewModel::addRestTime,
+                onDone = viewModel::endRest
+            )
+        }
 
         is WatchStep.Finished -> WatchFinishScreen(
             elapsedMinutes = current.elapsedMinutes,
-            totalSets = workout.totalSets,
+            totalSets = workout?.totalSets ?: 0,
+            synced = synced,
             onConfirm = onFinish
         )
+    }
+}
+
+// 오늘 운동을 아직 못 받았거나 없을 때
+@Composable
+private fun WatchMessageScreen(
+    message: String,
+    actionText: String? = null,
+    onAction: () -> Unit = {}
+) {
+    WatchScreen {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = message,
+                style = watchTextStyle(16.sp, 24.sp),
+                color = White,
+                textAlign = TextAlign.Center
+            )
+            if (actionText != null) {
+                WatchPillButton(
+                    text = actionText,
+                    onClick = onAction,
+                    textStyle = watchTextStyle(14.sp, 21.sp),
+                    modifier = Modifier
+                        .padding(top = 16.dp)
+                        .size(width = 96.dp, height = 36.dp)
+                )
+            }
+        }
     }
 }
 
@@ -112,4 +161,10 @@ private fun RestCountdown(
         },
         onSkip = onDone
     )
+}
+
+@Preview(widthDp = 304, heightDp = 304)
+@Composable
+private fun WatchMessageScreenPreview() {
+    WatchMessageScreen(message = "오늘은 운동하는\n날이 아니에요", actionText = "다시 시도")
 }

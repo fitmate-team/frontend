@@ -63,7 +63,7 @@ fun WatchRestScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "${nextSet.weightKg}kg × ${nextSet.reps}",
+                    text = nextSet.summary(),
                     style = watchTextStyle(14.sp, 19.5.sp, FontWeight.Medium),
                     color = White
                 )

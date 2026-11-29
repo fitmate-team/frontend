@@ -68,6 +68,8 @@ import com.fitmate.presentation.home.HomeMessageEffect
 import com.fitmate.presentation.home.HomeScreen
 import com.fitmate.presentation.home.HomeViewModel
 import com.fitmate.presentation.home.WatchSyncResultScreen
+import com.fitmate.presentation.home.WatchSyncViewModel
+import com.fitmate.presentation.home.completedSetCount
 import com.fitmate.presentation.mypage.AiTrainerSettingsScreen
 import com.fitmate.presentation.mypage.AppSettingsScreen
 import com.fitmate.presentation.mypage.BodyProfileScreen
@@ -169,6 +171,15 @@ fun FitMateNavHost() {
     var routineDetailDayLabel by remember { mutableStateOf("월") }
     var mypageEquipmentEditTitle by remember { mutableStateOf("홈트 기구 편집") }
 
+    // 앱을 쓰는 동안 워치에서 운동이 끝나면 워치 기록 동기화 결과를 연다
+    val watchSyncViewModel: WatchSyncViewModel = hiltViewModel()
+    val latestWatchSession by watchSyncViewModel.latestSession.collectAsStateWithLifecycle()
+    LaunchedEffect(watchSyncViewModel) {
+        watchSyncViewModel.finishedEvents.collect {
+            navController.navigate(Route.WATCH_SYNC_RESULT) { launchSingleTop = true }
+        }
+    }
+
 
     var selectedWorkoutMinutes by remember {
         mutableIntStateOf(20)
@@ -246,12 +257,13 @@ fun FitMateNavHost() {
                     state = state,
                     onStartWorkout = { navController.navigate(Route.WORKOUT) },
                     onAddWorkout = { navController.navigateToTab(Route.ROUTINE) },
-                    onNavigateToWatchSync = { navController.navigate(Route.WATCH_SYNC_RESULT) }
+                    onStartOnWatch = viewModel::startWorkoutOnWatch
                 )
             }
 
             composable(Route.WATCH_SYNC_RESULT) {
                 WatchSyncResultScreen(
+                    syncedSetCount = latestWatchSession?.completedSetCount ?: 0,
                     onBack = { navController.popBackStack() },
                     onViewResult = { navController.navigate(Route.RECORD) }
                 )
