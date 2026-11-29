@@ -15,18 +15,43 @@ class AuthRepositoryImpl @Inject constructor(
     private val tokenStorage: TokenStorage
 ) : AuthRepository {
 
-    override suspend fun login(loginId: String, password: String): Result<Unit> = apiCall {
-        val response = authApi.login(LoginRequestDto(loginId, password))
-        tokenStorage.saveTokens(response.accessToken, response.refreshToken)
+    override suspend fun login(
+        loginId: String,
+        password: String
+    ): Result<Unit> = apiCall {
+
+        val response = authApi.login(
+            LoginRequestDto(loginId, password)
+        )
+
+        tokenStorage.saveTokens(
+            response.accessToken,
+            response.refreshToken
+        )
     }
 
-    override suspend fun isLoginIdAvailable(loginId: String): Result<Boolean> = apiCall {
+    override suspend fun isLoginIdAvailable(
+        loginId: String
+    ): Result<Boolean> = apiCall {
         authApi.checkLoginId(loginId).available
     }
 
-    override suspend fun signUp(form: SignUpForm): Result<Unit> = apiCall {
+    override suspend fun signUp(
+        form: SignUpForm
+    ): Result<Unit> = apiCall {
         authApi.signUp(form.toDto())
         Unit
+    }
+
+    // 서버 로그아웃 성공 후 로컬 토큰 삭제
+    override suspend fun logout(): Result<Unit> = apiCall {
+        authApi.logout()
+        tokenStorage.clear()
+    }
+
+    // 회원 탈퇴 후 로컬 로그인 정보 삭제
+    override suspend fun clearSession(): Result<Unit> = apiCall {
+        tokenStorage.clear()
     }
 }
 
@@ -51,6 +76,7 @@ private fun SignUpForm.toDto() = SignUpRequestDto(
     equipmentCodes = equipmentCodes.toList(),
     avoidBodyAreas = avoidBodyAreas.map { it.name },
     excludedExerciseCodes = excludedExerciseCodes.toList(),
+
     recentExerciseRecords = recentExerciseRecords.map {
         RecentExerciseRecordRequestDto(
             exerciseCode = it.exerciseCode,

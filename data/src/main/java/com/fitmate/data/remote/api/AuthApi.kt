@@ -16,18 +16,29 @@ import retrofit2.http.Query
 interface AuthApi {
 
     @POST("api/auth/login")
-    suspend fun login(@Body request: LoginRequestDto): LoginResponseDto
+    suspend fun login(
+        @Body request: LoginRequestDto
+    ): LoginResponseDto
 
     @GET("api/members/id-check")
-    suspend fun checkLoginId(@Query("loginId") loginId: String): LoginIdCheckResponseDto
+    suspend fun checkLoginId(
+        @Query("loginId") loginId: String
+    ): LoginIdCheckResponseDto
 
     @POST("api/members/signup")
-    suspend fun signUp(@Body request: SignUpRequestDto): SignUpResponseDto
+    suspend fun signUp(
+        @Body request: SignUpRequestDto
+    ): SignUpResponseDto
+
+    @POST("api/auth/logout")
+    suspend fun logout()
 }
 
-// 토큰 재발급은 OkHttp Authenticator 안에서 동기로 호출하고, 인증 헤더가 붙지 않는 별도 클라이언트를 쓴다
+// 토큰 재발급은 별도 클라이언트에서 동기로 호출
 interface TokenApi {
 
     @POST("api/auth/reissue")
-    fun reissue(@Body request: TokenReissueRequestDto): Call<TokenReissueResponseDto>
+    fun reissue(
+        @Body request: TokenReissueRequestDto
+    ): Call<TokenReissueResponseDto>
 }
