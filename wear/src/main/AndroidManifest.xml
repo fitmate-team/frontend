@@ -11,7 +11,7 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-        <!-- ?대???FitMate ?깃낵 ?④퍡 ?곕뒗 ?뚯튂 ??-->
+        <!-- 휴대폰 FitMate 앱과 함께 쓰는 워치 앱 -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
