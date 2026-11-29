@@ -20,6 +20,8 @@ import com.fitmate.presentation.designsystem.component.WorkoutDurationSelector
 import com.fitmate.presentation.designsystem.component.WorkoutPlaceSelector
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Spacing8
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing4
 
 // 3.4 루틴 조건 수정 - 운동 장소 변경. 헬스장은 저장된 헬스장 중에서 고른다
 @Composable
@@ -86,7 +88,7 @@ fun RoutineScheduleChangeScreen(
                 boxHeight = 44.dp
             )
         }
-        Spacer(modifier = Modifier.height(Spacing8))
+        FlexibleSpacer(Spacing8, min = Spacing4)
         FormLabeledField(label = "한 번에 운동할 수 있는 시간") {
             WorkoutDurationSelector(selected = duration, onSelect = { duration = it })
         }

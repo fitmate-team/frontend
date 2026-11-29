@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material3.Icon
@@ -32,12 +30,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.component.flexibleHeight
 import com.fitmate.presentation.designsystem.theme.Blue100
 import com.fitmate.presentation.designsystem.theme.Blue200
 import com.fitmate.presentation.designsystem.theme.Blue300
@@ -71,40 +73,47 @@ fun AITrainerIntroScreen(
             .fillMaxSize()
             .background(White)
     ) {
-        Box(
+        // 화면이 짧은 폰에서는 헤더와 여백이 비율대로 줄어 스크롤 없이 들어간다
+        FitHeightColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
         ) {
-            Column {
-                IntroHeader()
-                Column(modifier = Modifier.padding(horizontal = Spacing6)) {
-                    Spacer(modifier = Modifier.height(Spacing6))
-                    Text(
-                        text = "나에게 맞는 운동을\n시작해볼까요?",
-                        style = fitMateDisplayTextStyle(26.sp, 36.sp, letterSpacing = (-0.3).sp),
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(Spacing4))
-                    Text(
-                        text = "몇 가지 정보를 알려주시면 FitMate가 회원님에게\n맞는 운동 계획을 만들어드려요.",
-                        style = fitMateTextStyle(16.sp, 24.sp),
-                        color = TextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(28.dp))
-                    AiTrainerCard()
-                    Spacer(modifier = Modifier.height(Spacing6))
-                }
+            // 신발 그림은 헤더 아래로 44dp 걸친다. 헤더가 줄어도 헤더 아래쪽에 맞춰 따라간다
+            Box(
+                modifier = flexibleHeight(HeaderHeight)
+                    .fillMaxWidth()
+                    .zIndex(1f)
+            ) {
+                IntroHeader(modifier = Modifier.fillMaxSize())
+                Image(
+                    painter = painterResource(R.drawable.img_logo_transparent),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(y = 44.dp)
+                        .size(width = 169.dp, height = 150.dp)
+                )
             }
-            Image(
-                painter = painterResource(R.drawable.img_logo_transparent),
-                contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(y = 114.dp)
-                    .size(width = 169.dp, height = 150.dp)
+            FlexibleSpacer(Spacing6, min = Spacing3)
+            Text(
+                text = "나에게 맞는 운동을\n시작해볼까요?",
+                style = fitMateDisplayTextStyle(26.sp, 36.sp, letterSpacing = (-0.3).sp),
+                color = TextPrimary,
+                modifier = Modifier.padding(horizontal = Spacing6)
             )
+            Spacer(modifier = Modifier.height(Spacing4))
+            Text(
+                text = "몇 가지 정보를 알려주시면 FitMate가 회원님에게\n맞는 운동 계획을 만들어드려요.",
+                style = fitMateTextStyle(16.sp, 24.sp),
+                color = TextSecondary,
+                modifier = Modifier.padding(horizontal = Spacing6)
+            )
+            FlexibleSpacer(28.dp, min = Spacing4)
+            Box(modifier = Modifier.padding(horizontal = Spacing6)) {
+                AiTrainerCard()
+            }
+            FlexibleSpacer(Spacing6, min = Spacing3)
         }
         FitMatePrimaryButton(
             text = "시작하기",
@@ -116,11 +125,9 @@ fun AITrainerIntroScreen(
 
 // 파란 배경 + 오른쪽으로 걸친 타원 라인
 @Composable
-private fun IntroHeader() {
+private fun IntroHeader(modifier: Modifier = Modifier) {
     Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(HeaderHeight)
+        modifier = modifier
             .clipToBounds()
             .background(Blue500)
     ) {

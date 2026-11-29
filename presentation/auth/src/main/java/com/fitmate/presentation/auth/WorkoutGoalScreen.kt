@@ -39,7 +39,6 @@ fun WorkoutGoalScreen(
         step = 4,
         onBack = onBack,
         title = "가장 이루고 싶은 목표는\n무엇인가요?",
-        subtitle = "모르거나 최근 측정하지 않았다면 건너뛸 수 있어요.",
         bottomBar = { FitMatePrimaryButton(text = "다음", onClick = onNext) }
     ) {
         GoalOptions.forEachIndexed { index, option ->

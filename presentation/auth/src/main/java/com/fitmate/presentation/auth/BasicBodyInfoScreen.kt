@@ -17,6 +17,8 @@ import com.fitmate.presentation.designsystem.component.UnitTextField
 import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Spacing6
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing3
 
 private val Genders = listOf(Gender.MALE to "남성", Gender.FEMALE to "여성")
 
@@ -58,15 +60,15 @@ fun BasicBodyInfoScreen(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         SignupLabeledField(label = "나이") {
             UnitTextField(value = age, onValueChange = onAgeChange, unit = "세")
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         SignupLabeledField(label = "키") {
             UnitTextField(value = height, onValueChange = onHeightChange, unit = "cm", keyboardType = KeyboardType.Decimal)
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         SignupLabeledField(label = "몸무게") {
             UnitTextField(value = weight, onValueChange = onWeightChange, unit = "kg", keyboardType = KeyboardType.Decimal)
         }

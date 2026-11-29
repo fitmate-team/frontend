@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
@@ -34,7 +32,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
 import com.fitmate.presentation.designsystem.component.FitMateTextField
 import com.fitmate.presentation.designsystem.theme.Blue600
 import com.fitmate.presentation.designsystem.theme.BorderDefault
@@ -61,19 +61,20 @@ fun LoginScreen(
     var id by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    Column(
+    // 화면이 짧은 폰에서는 큰 여백(로고 위 / 로고 아래 / 구분선 위 / 맨 아래)이 줄어 스크롤 없이 들어간다
+    FitHeightColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(White)
-            .verticalScroll(rememberScrollState()),
+            .background(White),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 로고 영역
+        // 로고 영역 (Figma 366: 위 여백 120 + 로고 / 문구 198 + 아래 여백 48)
+        FlexibleSpacer(120.dp, min = Spacing6)
         Column(
+            // 글자 실제 높이와 상관없이 Figma처럼 198로 고정해 아래 입력 영역 위치를 맞춘다
             modifier = Modifier
                 .fillMaxWidth()
-                .height(366.dp)
-                .padding(top = 120.dp),
+                .height(198.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
@@ -94,6 +95,7 @@ fun LoginScreen(
                 color = Gray600
             )
         }
+        FlexibleSpacer(48.dp)
 
         // 입력 영역
         Column(
@@ -141,7 +143,7 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(34.dp))
+        FlexibleSpacer(34.dp, min = Spacing3)
         HorizontalDivider(
             color = BorderDefault,
             thickness = 1.dp,
@@ -169,13 +171,21 @@ fun LoginScreen(
                 color = Blue600
             )
         }
-        Spacer(modifier = Modifier.height(40.dp))
+        FlexibleSpacer(40.dp, min = Spacing4)
     }
 }
 
 @Preview(widthDp = 394, heightDp = 892)
 @Composable
 private fun LoginScreenPreview() {
+    FitMateTheme {
+        LoginScreen(onNavigateToSignup = {}, onLogin = { _, _ -> })
+    }
+}
+
+@Preview(name = "짧은 화면 (16:9)", widthDp = 360, heightDp = 640)
+@Composable
+private fun LoginScreenShortPreview() {
     FitMateTheme {
         LoginScreen(onNavigateToSignup = {}, onLogin = { _, _ -> })
     }

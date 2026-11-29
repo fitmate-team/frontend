@@ -18,6 +18,8 @@ import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Red500
 import com.fitmate.presentation.designsystem.theme.Spacing2
 import com.fitmate.presentation.designsystem.theme.Spacing5
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing3
 
 // 1.1 회원가입 (계정 정보). 중복확인 결과에 따라 아이디 안내 문구가 바뀐다
 @Composable
@@ -58,7 +60,7 @@ fun SignupIntroScreen(
             else -> SignupHelperText(text = "아이디는 8~16자로 입력해주세요.")
         }
 
-        Spacer(modifier = Modifier.height(Spacing5))
+        FlexibleSpacer(Spacing5, min = Spacing3)
         FitMateTextField(
             value = password,
             onValueChange = onPasswordChange,
@@ -70,7 +72,7 @@ fun SignupIntroScreen(
         Spacer(modifier = Modifier.height(Spacing2))
         SignupHelperText(text = "비밀번호는 영문, 숫자를 포함해 10자 이상으로 입력해주세요.")
 
-        Spacer(modifier = Modifier.height(Spacing5))
+        FlexibleSpacer(Spacing5, min = Spacing3)
         FitMateTextField(
             value = passwordConfirm,
             onValueChange = onPasswordConfirmChange,

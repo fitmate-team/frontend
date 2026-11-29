@@ -144,10 +144,13 @@ class HomeViewModel @Inject constructor(
                     "워치에서 오늘 운동을 시작해주세요."
 
                 WatchOpenResult.NO_WATCH ->
-                    "연결된 워치가 없어요."
+                    "연결된 갤럭시 워치가 없어요.\n워치를 먼저 연결해주세요."
+
+                WatchOpenResult.NO_WATCH_APP ->
+                    "워치에 FitMate 앱이 없어요.\n워치에 앱을 설치해주세요."
 
                 WatchOpenResult.FAILED ->
-                    "워치에서 FitMate를 열지 못했어요."
+                    "워치와 연결하지 못했어요.\n잠시 후 다시 시도해주세요."
 
                 WatchOpenResult.DISABLED ->
                     "마이페이지 > 앱 설정에서 워치 연동을 켜주세요."

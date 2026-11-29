@@ -11,6 +11,8 @@ import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
 import com.fitmate.presentation.designsystem.component.WorkoutDurationSelector
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Spacing8
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing4
 
 // 1.7 회원가입 (운동 시간) - 운동 가능한 요일 + 한 번에 운동할 수 있는 시간
 @Composable
@@ -33,7 +35,7 @@ fun WorkoutScheduleScreen(
         SignupLabeledField(label = "운동 가능한 요일") {
             DaySelectorRow(selectedDays = selectedDays, onToggle = onDayToggle)
         }
-        Spacer(modifier = Modifier.height(Spacing8))
+        FlexibleSpacer(Spacing8, min = Spacing4)
         SignupLabeledField(label = "한 번에 운동할 수 있는 시간") {
             WorkoutDurationSelector(selected = selectedDuration, onSelect = onDurationSelect)
         }

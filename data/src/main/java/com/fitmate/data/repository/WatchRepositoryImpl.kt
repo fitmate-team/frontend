@@ -16,6 +16,7 @@ import com.fitmate.data.wear.WatchIntegrationManager
 import com.fitmate.wearprotocol.WatchSessionPayload
 import com.fitmate.wearprotocol.WatchSessionStatus
 import com.fitmate.wearprotocol.WearPaths
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.Wearable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -139,7 +140,18 @@ class WatchRepositoryImpl @Inject constructor(
                 )
 
                 if (nodes.isEmpty()) {
-                    WatchOpenResult.NO_WATCH
+                    // 워치 자체가 연결돼 있으면 "워치는 있는데 FitMate 워치 앱이 없음"
+                    val connected = Wearable
+                        .getNodeClient(context)
+                        .connectedNodes
+                        .await()
+                        .any { it.isNearby }
+
+                    if (connected) {
+                        WatchOpenResult.NO_WATCH_APP
+                    } else {
+                        WatchOpenResult.NO_WATCH
+                    }
                 } else {
                     val messageClient = Wearable.getMessageClient(context)
 
@@ -181,6 +193,11 @@ class WatchRepositoryImpl @Inject constructor(
 
         } catch (e: CancellationException) {
             throw e
+
+        } catch (e: ApiException) {
+            // 워치를 안 쓰는 폰은 Wearable API 자체가 없어 여기로 온다
+            Log.w(TAG, "Wearable API 사용 불가 (${e.statusCode})", e)
+            WatchOpenResult.NO_WATCH
 
         } catch (e: Exception) {
             Log.w(TAG, "워치 앱 열기 실패", e)

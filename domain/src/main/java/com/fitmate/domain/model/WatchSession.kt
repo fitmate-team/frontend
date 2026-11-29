@@ -32,8 +32,16 @@ data class WatchExerciseResult(
 
 enum class WatchOpenResult {
     OPENED,
+
+    // 연결된 워치가 없음 (워치를 안 쓰거나 Galaxy Wearable / 블루투스 연결이 없음)
     NO_WATCH,
+
+    // 워치는 연결됐지만 워치에 FitMate 앱이 없음
+    NO_WATCH_APP,
+
     FAILED,
+
+    // 마이페이지 앱 설정에서 워치 연동이 꺼져 있음
     DISABLED
 }
 
