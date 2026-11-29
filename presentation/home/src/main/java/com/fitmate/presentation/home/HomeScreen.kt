@@ -94,12 +94,17 @@ sealed interface TodayWorkout {
 data class HomeUiState(
     val weekly: WeeklyProgress?,
     val today: TodayWorkout,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val watchEnabled: Boolean = false
 )
 
 // 미리보기용 예시 데이터
 val SampleHomeUiState = HomeUiState(
-    weekly = WeeklyProgress(doneCount = 4, goalCount = 5, streakDays = 12),
+    weekly = WeeklyProgress(
+        doneCount = 4,
+        goalCount = 5,
+        streakDays = 12
+    ),
     today = TodayWorkout.Planned(
         title = "상체",
         dateLabel = "9월 3일 (수)",
@@ -108,7 +113,8 @@ val SampleHomeUiState = HomeUiState(
         exerciseCount = 5,
         restSeconds = 60,
         completed = false
-    )
+    ),
+    watchEnabled = true
 )
 
 private val WorkoutCardShape = RoundedCornerShape(20.dp)
@@ -182,7 +188,7 @@ fun HomeScreen(
                             onStartWorkout = onStartWorkout,
                             onCompletedWorkoutClick = onCompletedWorkoutClick
                         )
-                        if (!today.completed) {
+                        if (!today.completed && state.watchEnabled) {
                             Spacer(modifier = Modifier.height(Spacing6))
                             WatchConnectCard(onClick = onStartOnWatch)
                         }

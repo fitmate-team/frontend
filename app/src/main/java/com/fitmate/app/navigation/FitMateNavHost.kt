@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.DisposableEffect
 
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -1783,9 +1784,6 @@ fun FitMateNavHost() {
                 )
             }
 
-
-
-
             myPageComposable(
                 navController,
                 Route.MYPAGE
@@ -1830,6 +1828,7 @@ fun FitMateNavHost() {
                     }
                 )
             }
+
 
             myPageComposable(
                 navController,
@@ -2376,17 +2375,48 @@ fun FitMateNavHost() {
 
                 LaunchedEffect(viewModel) {
                     viewModel.clearActionError()
+                    viewModel.clearIntegrationSettingsError()
+                    viewModel.loadIntegrationSettings()
+                }
+
+                DisposableEffect(viewModel) {
+                    onDispose {
+                        viewModel.stopWatchConnectionObservation()
+                    }
                 }
 
                 AppSettingsScreen(
+                    watchConnected = state.isWatchConnected,
+
+                    watchEnabled = state.integrationSettings.watchEnabled,
+
+                    isWatchConnectionChecking =
+                        state.isWatchConnectionChecking,
+
+                    isIntegrationSettingsLoading =
+                        state.isIntegrationSettingsLoading ||
+                                state.isMemberLoading,
+
+                    integrationSettingsErrorMessage =
+                        state.integrationSettingsErrorMessage
+                            ?: state.memberErrorMessage,
+
                     isSaving = state.isSaving,
 
                     errorMessage = state.actionErrorMessage,
 
-                    onClearError = viewModel::clearActionError,
+                    onWatchConnectedChange = { enabled ->
+                        viewModel.setWatchEnabled(enabled)
+                    },
+
+                    onClearError = {
+                        viewModel.clearActionError()
+                        viewModel.clearIntegrationSettingsError()
+                    },
 
                     onBack = {
                         viewModel.clearActionError()
+                        viewModel.clearIntegrationSettingsError()
                         navController.popBackStack()
                     },
 
