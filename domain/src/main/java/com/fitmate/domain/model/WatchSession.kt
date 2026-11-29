@@ -32,12 +32,9 @@ data class WatchExerciseResult(
 
 enum class WatchOpenResult {
     OPENED,
-
-    // 연결된 워치가 없음
     NO_WATCH,
-
-    // 워치에 앱이 없거나 열지 못함
-    FAILED
+    FAILED,
+    DISABLED
 }
 
 data class WatchHeartRate(

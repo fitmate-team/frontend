@@ -1,5 +1,7 @@
 package com.fitmate.presentation.workout.setup
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,9 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.theme.*
 import com.fitmate.presentation.workout.today.PrimaryWorkoutButton
@@ -30,7 +34,6 @@ enum class WorkoutPlace {
     OUTDOOR
 }
 
-
 @Composable
 fun WorkoutLocationScreen(
     currentGym: String = "Fit Gym",
@@ -39,7 +42,9 @@ fun WorkoutLocationScreen(
     isLoading: Boolean = false,
     onBack: () -> Unit = {},
     onConfirm: (WorkoutPlace, String?) -> Unit = { _, _ -> },
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    requiresEquipmentSetup: (WorkoutPlace, String?) -> Boolean = { _, _ -> false },
+    onOpenEquipmentSettings: (WorkoutPlace, String?) -> Unit = { _, _ -> }
 ) {
 
     var selectedPlace by remember(initialPlace) {
@@ -61,11 +66,60 @@ fun WorkoutLocationScreen(
         mutableStateOf(false)
     }
 
+    var showEquipmentSetupDialog by remember {
+        mutableStateOf(false)
+    }
+
+    val selectedGymName =
+        if (selectedPlace == WorkoutPlace.GYM) {
+            selectedGym.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+
+    val selectedPlaceName = when (selectedPlace) {
+        WorkoutPlace.GYM -> "헬스장"
+        WorkoutPlace.HOME -> "집"
+        WorkoutPlace.OUTDOOR -> "야외"
+    }
+
     val isChanged =
         selectedPlace != initialPlace ||
                 (selectedPlace == WorkoutPlace.GYM &&
                         initialPlace == WorkoutPlace.GYM &&
                         selectedGym != currentGym)
+
+    // =========================
+    // 운동 환경 미설정 안내 팝업
+    // =========================
+
+    if (showEquipmentSetupDialog) {
+        WorkoutEquipmentSetupDialog(
+            placeName = selectedPlaceName,
+            canContinueWithoutEquipment =
+                selectedPlace != WorkoutPlace.GYM ||
+                        selectedGymName != null,
+            onDismiss = {
+                showEquipmentSetupDialog = false
+            },
+            onSetup = {
+                showEquipmentSetupDialog = false
+
+                onOpenEquipmentSettings(
+                    selectedPlace,
+                    selectedGymName
+                )
+            },
+            onContinueWithoutEquipment = {
+                showEquipmentSetupDialog = false
+
+                onConfirm(
+                    selectedPlace,
+                    selectedGymName
+                )
+            }
+        )
+    }
 
     Column(
         modifier = modifier
@@ -82,13 +136,14 @@ fun WorkoutLocationScreen(
                 .fillMaxWidth()
                 .height(68.dp)
                 .padding(horizontal = 24.dp),
-
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
             Icon(
-                painter = painterResource(R.drawable.ic_workout_back),
+                painter = painterResource(
+                    R.drawable.ic_workout_back
+                ),
                 contentDescription = "뒤로가기",
                 modifier = Modifier
                     .size(24.dp)
@@ -191,7 +246,9 @@ fun WorkoutLocationScreen(
                             color = TextPrimary
                         )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(
+                            modifier = Modifier.height(6.dp)
+                        )
 
                         Text(
                             text = "다양한 머신과 프리웨이트",
@@ -231,15 +288,19 @@ fun WorkoutLocationScreen(
                                     expanded = !expanded
                                 }
                                 .padding(horizontal = 16.dp),
-
                             verticalAlignment = Alignment.CenterVertically
                         ) {
 
                             Text(
-                                text = selectedGym,
+                                text = selectedGym.ifBlank {
+                                    "등록된 헬스장이 없어요."
+                                },
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextPrimary
+                                color = if (selectedGym.isBlank())
+                                    TextSecondary
+                                else
+                                    TextPrimary
                             )
 
                             Icon(
@@ -256,7 +317,7 @@ fun WorkoutLocationScreen(
                                 color = BorderDefault
                             )
 
-                            gymOptions.forEachIndexed { index, gym ->
+                            validGymOptions.forEachIndexed { index, gym ->
 
                                 Row(
                                     modifier = Modifier
@@ -267,7 +328,6 @@ fun WorkoutLocationScreen(
                                             expanded = false
                                         }
                                         .padding(horizontal = 16.dp),
-
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
 
@@ -278,7 +338,7 @@ fun WorkoutLocationScreen(
                                     )
                                 }
 
-                                if (index != gymOptions.lastIndex) {
+                                if (index != validGymOptions.lastIndex) {
                                     HorizontalDivider(
                                         color = BorderDefault
                                     )
@@ -353,7 +413,6 @@ fun WorkoutLocationScreen(
                             horizontal = 12.dp,
                             vertical = 12.dp
                         ),
-
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -388,17 +447,35 @@ fun WorkoutLocationScreen(
         ) {
 
             PrimaryWorkoutButton(
-                label = if (isChanged)
-                    "오늘 루틴 조정하기"
-                else
-                    "완료",
-
+                label = when {
+                    isLoading -> "확인 중..."
+                    isChanged -> "오늘 루틴 조정하기"
+                    else -> "완료"
+                },
                 onClick = {
                     if (!isLoading) {
-                        onConfirm(
-                            selectedPlace,
-                            if (selectedPlace == WorkoutPlace.GYM) selectedGym else null
-                        )
+
+                        val hasNoGym =
+                            selectedPlace == WorkoutPlace.GYM &&
+                                    selectedGymName == null
+
+                        if (
+                            hasNoGym ||
+                            (
+                                    isChanged &&
+                                            requiresEquipmentSetup(
+                                                selectedPlace,
+                                                selectedGymName
+                                            )
+                                    )
+                        ) {
+                            showEquipmentSetupDialog = true
+                        } else {
+                            onConfirm(
+                                selectedPlace,
+                                selectedGymName
+                            )
+                        }
                     }
                 }
             )
@@ -442,7 +519,6 @@ private fun WorkoutLocationOption(
             )
             .clickable(onClick = onClick)
             .padding(16.dp),
-
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -500,7 +576,6 @@ private fun WorkoutLocationIcon(
                     BorderDefault,
                 shape = RoundedCornerShape(10.dp)
             ),
-
         contentAlignment = Alignment.Center
     ) {
 
@@ -544,6 +619,137 @@ private fun WorkoutLocationIcon(
                         White
                     else
                         Gray300
+                )
+            }
+        }
+    }
+}
+
+// =========================
+// 운동 환경 미설정 안내 팝업
+// =========================
+
+@Composable
+private fun WorkoutEquipmentSetupDialog(
+    placeName: String,
+    canContinueWithoutEquipment: Boolean,
+    onDismiss: () -> Unit,
+    onSetup: () -> Unit,
+    onContinueWithoutEquipment: () -> Unit
+) {
+
+    Dialog(
+        onDismissRequest = onDismiss
+    ) {
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = White
+        ) {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                Image(
+                    painter = painterResource(
+                        R.drawable.img_fitmate_robot
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp)
+                )
+
+                Spacer(
+                    modifier = Modifier.height(16.dp)
+                )
+
+                Text(
+                    text = "운동 환경을 설정해주세요!",
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(
+                    modifier = Modifier.height(12.dp)
+                )
+
+                Text(
+                    text = if (canContinueWithoutEquipment) {
+                        "${placeName}에서 사용할 운동기구가 등록되어 있지 않아요.\n" +
+                                "운동 환경을 설정하면 더 정확한 맞춤 운동을 추천받을 수 있어요."
+                    } else {
+                        "아직 등록된 헬스장이 없어요.\n" +
+                                "이용할 헬스장을 먼저 등록해주세요."
+                    },
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 14.sp,
+                    color = TextSecondary,
+                    lineHeight = 21.sp,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(
+                    modifier = Modifier.height(24.dp)
+                )
+
+                PrimaryWorkoutButton(
+                    label = "운동 환경 설정하기",
+                    onClick = onSetup
+                )
+
+                if (canContinueWithoutEquipment) {
+
+                    Spacer(
+                        modifier = Modifier.height(8.dp)
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        onClick = onContinueWithoutEquipment,
+                        shape = RoundedCornerShape(12.dp),
+                        color = White,
+                        border = BorderStroke(
+                            1.dp,
+                            BorderDefault
+                        )
+                    ) {
+
+                        Box(
+                            contentAlignment = Alignment.Center
+                        ) {
+
+                            Text(
+                                text = "기구 없이 운동하기",
+                                fontFamily = FitMateFontFamily,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextPrimary
+                            )
+                        }
+                    }
+                }
+
+                Spacer(
+                    modifier = Modifier.height(16.dp)
+                )
+
+                Text(
+                    text = "취소",
+                    modifier = Modifier
+                        .clickable(onClick = onDismiss)
+                        .padding(8.dp),
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 14.sp,
+                    color = TextSecondary
                 )
             }
         }

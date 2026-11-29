@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.Image
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
@@ -40,6 +41,7 @@ import com.fitmate.presentation.designsystem.theme.Gray200
 import com.fitmate.presentation.designsystem.theme.Gray50
 import com.fitmate.presentation.workout.result.NextWorkoutAdjustmentItem
 import com.fitmate.presentation.workout.result.NextWorkoutAdjustmentScreen
+import com.fitmate.domain.model.AiTrainerSettings
 import com.fitmate.presentation.workout.result.toAnalysisItems
 import com.fitmate.domain.model.WorkoutRecordDetail
 import com.fitmate.presentation.designsystem.component.FitMateSkeleton
@@ -116,8 +118,20 @@ fun WorkoutProgressScreen(
     isAnalysisLoading: Boolean = false,
     analysisErrorMessage: String? = null,
     onLoadAnalysis: () -> Unit = {},
-    onResultDone: () -> Unit = onBack
+    onResultDone: () -> Unit = onBack,
+    aiTrainerSettings: AiTrainerSettings = AiTrainerSettings(),
+
+    // AI 추천 변경사항 적용 상태
+    isApplyingAdjustments: Boolean = false,
+    isAdjustmentsApplied: Boolean = false,
+    applyErrorMessage: String? = null,
+
+    // AI Trainer 설정 조회 상태
+    isAiTrainerSettingsLoading: Boolean = false,
+    aiTrainerSettingsErrorMessage: String? = null,
+    onRetryAiTrainerSettings: () -> Unit = {}
 ) {
+
     if (exercises.isEmpty()) return
 
     var currentIndex by remember { mutableIntStateOf(0) }
@@ -130,9 +144,17 @@ fun WorkoutProgressScreen(
     var pendingIndex by remember { mutableIntStateOf(0) }
     var dialog by remember { mutableStateOf<WorkoutDialog?>(null) }
     var showBodyRecord by remember { mutableStateOf(false) }
+    // AI Trainer 설정 조회 완료 대기
+    var isWaitingForAiTrainerSettings by remember {
+        mutableStateOf(false)
+    }
     var showDifficulty by remember { mutableStateOf(false) }
     var showAnalysis by remember { mutableStateOf(false) }
     var showAdjustment by remember { mutableStateOf(false) }
+    // AI 추천 자동 적용 중복 요청 방지
+    var hasAutoApplyRequested by remember {
+        mutableStateOf(false)
+    }
     var pendingFinishResult by remember {
         mutableStateOf<WorkoutSessionResult?>(null)
     }
@@ -156,6 +178,71 @@ fun WorkoutProgressScreen(
         paused = false
         exerciseSeconds = 0L
         restRemaining = 0
+    }
+
+    // 운동 기록 저장 및 분석 화면 이동
+    fun finishWithDifficulty(
+        difficulty: WorkoutDifficulty
+    ) {
+        if (isFinishing || isWorkoutSaved) return
+
+        selectedDifficulty = difficulty
+
+        val result = WorkoutSessionResult(
+            totalSeconds = totalSeconds,
+            exerciseSeconds =
+                (totalSeconds - accumulatedRestSeconds)
+                    .coerceAtLeast(0L),
+            restSeconds = accumulatedRestSeconds,
+            completedSets = completedSets.toMap(),
+            exerciseElapsed = exerciseElapsed.toMap(),
+            difficulty = difficulty
+        )
+
+        pendingFinishResult = result
+
+        showBodyRecord = false
+        showDifficulty = false
+        showAnalysis = true
+
+        onFinish(result)
+    }
+
+    // 난이도 질문 설정에 따른 화면 이동
+    fun proceedAfterBodyRecord() {
+        showBodyRecord = false
+
+        // 설정 조회 중이거나 조회에 실패한 경우 대기
+        if (
+            isAiTrainerSettingsLoading ||
+            aiTrainerSettingsErrorMessage != null
+        ) {
+            isWaitingForAiTrainerSettings = true
+            return
+        }
+
+        isWaitingForAiTrainerSettings = false
+
+        if (aiTrainerSettings.difficultyQuestionEnabled) {
+            showDifficulty = true
+        } else {
+            finishWithDifficulty(WorkoutDifficulty.MODERATE)
+        }
+    }
+
+    // 설정 조회가 완료되면 운동 종료 과정 재개
+    LaunchedEffect(
+        isWaitingForAiTrainerSettings,
+        isAiTrainerSettingsLoading,
+        aiTrainerSettingsErrorMessage
+    ) {
+        if (
+            isWaitingForAiTrainerSettings &&
+            !isAiTrainerSettingsLoading &&
+            aiTrainerSettingsErrorMessage == null
+        ) {
+            proceedAfterBodyRecord()
+        }
     }
 
     // 운동 화면 진입 즉시 시작. 휴식 시간도 전체 운동 시간에 포함.
@@ -188,6 +275,103 @@ fun WorkoutProgressScreen(
         }
     }
 
+
+    // AI Trainer 설정 조회 대기 화면
+    if (isWaitingForAiTrainerSettings) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+
+            Image(
+                painter = painterResource(
+                    R.drawable.img_fitmate_robot
+                ),
+                contentDescription = null,
+                modifier = Modifier.size(100.dp)
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            if (aiTrainerSettingsErrorMessage != null) {
+
+                Text(
+                    text = "AI Trainer 설정을 불러오지 못했어요.",
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Gray700,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    text = aiTrainerSettingsErrorMessage,
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 13.sp,
+                    color = Gray700,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                Button(
+                    onClick = onRetryAiTrainerSettings,
+                    enabled = !isAiTrainerSettingsLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Blue600
+                    )
+                ) {
+                    Text(
+                        text = "다시 시도",
+                        fontFamily = FitMateFontFamily
+                    )
+                }
+
+            } else {
+
+                Text(
+                    text = "AI Trainer 설정을 확인하고 있어요!",
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Gray700,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    text = "회원님의 설정에 맞춰 운동 결과를 준비해요.",
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 13.sp,
+                    color = Gray700,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(32.dp),
+                    color = Blue600,
+                    strokeWidth = 3.dp
+                )
+            }
+        }
+
+        return
+    }
+
     if (showAdjustment) {
 
         // AI 추천 화면 진입 시 실제 서버 데이터 조회
@@ -195,9 +379,11 @@ fun WorkoutProgressScreen(
             isWorkoutSaved,
             recommendation,
             isRecommendationLoading,
-            recommendationErrorMessage
+            recommendationErrorMessage,
+            aiTrainerSettings.routineAdjustmentEnabled
         ) {
             if (
+                aiTrainerSettings.routineAdjustmentEnabled &&
                 isWorkoutSaved &&
                 recommendation == null &&
                 !isRecommendationLoading &&
@@ -257,6 +443,33 @@ fun WorkoutProgressScreen(
                     reason = item.reason
                 )
             }.orEmpty()
+        }
+
+        // AI 추천 변경사항 자동 적용
+        LaunchedEffect(
+            recommendation,
+            isWorkoutSaved,
+            aiTrainerSettings.routineAdjustmentEnabled,
+            aiTrainerSettings.autoApplyEnabled,
+            isApplyingAdjustments,
+            isAdjustmentsApplied,
+            applyErrorMessage,
+            hasAutoApplyRequested
+        ) {
+            if (
+                aiTrainerSettings.routineAdjustmentEnabled &&
+                aiTrainerSettings.autoApplyEnabled &&
+                isWorkoutSaved &&
+                recommendation != null &&
+                !isApplyingAdjustments &&
+                !isAdjustmentsApplied &&
+                applyErrorMessage == null &&
+                !hasAutoApplyRequested
+            ) {
+                hasAutoApplyRequested = true
+
+                onApplyAdjustments(adjustmentItems)
+            }
         }
 
         when {
@@ -321,9 +534,194 @@ fun WorkoutProgressScreen(
                 }
             }
 
+            // AI 추천 자동 적용 모드
+            aiTrainerSettings.routineAdjustmentEnabled &&
+                    aiTrainerSettings.autoApplyEnabled -> {
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+
+                    if (isAdjustmentsApplied) {
+
+                        // 자동 적용 완료 화면
+                        Image(
+                            painter = painterResource(
+                                R.drawable.img_fitmate_robot
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(120.dp)
+                        )
+
+                        Spacer(Modifier.height(24.dp))
+
+                        Text(
+                            text = "다음 운동 조정 완료!",
+                            fontFamily = FitMateFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            color = Gray700,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Text(
+                            text = "오늘의 운동 기록을 바탕으로\n" +
+                                    "다음 운동 루틴에 AI 추천을 적용했어요.",
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 14.sp,
+                            lineHeight = 22.sp,
+                            color = Gray700,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(Modifier.height(32.dp))
+
+                        Button(
+                            onClick = onResultDone,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Blue600
+                            )
+                        ) {
+                            Text(
+                                text = "확인",
+                                fontFamily = FitMateFontFamily,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+
+                    } else if (applyErrorMessage != null) {
+
+                        // 자동 적용 실패 화면
+                        Image(
+                            painter = painterResource(
+                                R.drawable.img_fitmate_robot
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(100.dp)
+                        )
+
+                        Spacer(Modifier.height(20.dp))
+
+                        Text(
+                            text = "운동 변경사항을 적용하지 못했어요.",
+                            fontFamily = FitMateFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = Gray700,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            text = applyErrorMessage,
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 13.sp,
+                            color = Gray700,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(Modifier.height(24.dp))
+
+                        Button(
+                            onClick = {
+                                onApplyAdjustments(adjustmentItems)
+                            },
+                            enabled = !isApplyingAdjustments,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Blue600
+                            )
+                        ) {
+                            Text(
+                                text = "다시 시도",
+                                fontFamily = FitMateFontFamily
+                            )
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = onResultDone,
+                            enabled = !isApplyingAdjustments,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "변경하지 않고 종료",
+                                fontFamily = FitMateFontFamily
+                            )
+                        }
+
+                    } else {
+
+                        // 자동 적용 로딩 화면
+                        Image(
+                            painter = painterResource(
+                                R.drawable.img_fitmate_robot
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(100.dp)
+                        )
+
+                        Spacer(Modifier.height(24.dp))
+
+                        Text(
+                            text = "다음 운동을 조정하고 있어요!",
+                            fontFamily = FitMateFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Gray700,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+
+                        Text(
+                            text = "오늘의 운동 기록을 바탕으로\n" +
+                                    "다음 운동의 강도를 자동으로 적용해요.",
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = Gray700,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(Modifier.height(28.dp))
+
+                        FitMateSkeleton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                        )
+                    }
+                }
+            }
+
+            // 기존 사용자 직접 선택 모드
             else -> {
                 NextWorkoutAdjustmentScreen(
                     items = adjustmentItems,
+                    showRecommendationReason =
+                        aiTrainerSettings.recommendationReasonEnabled,
                     onBack = {
                         showAdjustment = false
                         showAnalysis = true
@@ -350,7 +748,9 @@ fun WorkoutProgressScreen(
             minHeartRate = analysis?.minHeartRate,
             maxHeartRate = analysis?.maxHeartRate,
             completionRate = analysis?.completionRate,
-            hasNextRoutine = analysis?.hasNextRoutine == true,
+            hasNextRoutine =
+                analysis?.hasNextRoutine == true &&
+                        aiTrainerSettings.routineAdjustmentEnabled,
             isLoading = error == null && (!isWorkoutSaved || isAnalysisLoading || analysis == null),
             errorMessage = error,
             onRetry = {
@@ -358,18 +758,32 @@ fun WorkoutProgressScreen(
                 else if (!isFinishing) pendingFinishResult?.let(onFinish)
             },
             onBack = {
-                if (!isFinishing && isWorkoutSaved) onResultDone()
-                else if (!isFinishing && finishErrorMessage != null) {
+                if (!isFinishing && isWorkoutSaved) {
+                    onResultDone()
+                } else if (
+                    !isFinishing &&
+                    finishErrorMessage != null
+                ) {
                     showAnalysis = false
-                    showDifficulty = true
+
+                    if (aiTrainerSettings.difficultyQuestionEnabled) {
+                        showDifficulty = true
+                    } else {
+                        showBodyRecord = true
+                    }
                 }
             },
             onNext = {
                 if (isWorkoutSaved && analysis != null) {
-                    if (analysis.hasNextRoutine) {
+                    if (
+                        analysis.hasNextRoutine &&
+                        aiTrainerSettings.routineAdjustmentEnabled
+                    ) {
                         showAnalysis = false
                         showAdjustment = true
-                    } else onResultDone()
+                    } else {
+                        onResultDone()
+                    }
                 }
             }
         )
@@ -377,33 +791,34 @@ fun WorkoutProgressScreen(
     }
 
     if (showDifficulty) {
+
         WorkoutDifficultyScreen(
-            onBack = { showDifficulty = false; showBodyRecord = true },
-            onAnalyze = { difficulty ->
-                selectedDifficulty = difficulty
-                val result = WorkoutSessionResult(
-                    totalSeconds = totalSeconds,
-                    exerciseSeconds = (totalSeconds - accumulatedRestSeconds).coerceAtLeast(0L),
-                    restSeconds = accumulatedRestSeconds,
-                    completedSets = completedSets.toMap(),
-                    exerciseElapsed = exerciseElapsed.toMap(),
-                    difficulty = difficulty
-                )
-                pendingFinishResult = result
+            onBack = {
                 showDifficulty = false
-                showAnalysis = true
-                onFinish(result)
+                showBodyRecord = true
+            },
+            onAnalyze = { difficulty ->
+                finishWithDifficulty(difficulty)
             }
         )
+
         return
     }
 
     if (showBodyRecord) {
+
         WorkoutBodyRecordScreen(
-            onBack = { showBodyRecord = false },
-            onNext = { _ -> showBodyRecord = false; showDifficulty = true },
-            onSkip = { showBodyRecord = false; showDifficulty = true }
+            onBack = {
+                showBodyRecord = false
+            },
+            onNext = { _ ->
+                proceedAfterBodyRecord()
+            },
+            onSkip = {
+                proceedAfterBodyRecord()
+            }
         )
+
         return
     }
 

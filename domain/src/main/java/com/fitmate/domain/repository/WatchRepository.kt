@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.Flow
 // 갤럭시 워치 연동. 워치에서 받은 운동 기록은 휴대폰 로컬 DB에 저장되어 있다
 interface WatchRepository {
 
+    // FitMate 워치 앱 연결 상태 조회
+    suspend fun isWatchConnected(): Boolean
+
+    // FitMate 워치 앱 연결 상태 실시간 관찰
+    fun observeWatchConnection(): Flow<Boolean>
+
     // 연결된 워치에서 FitMate 운동 화면을 연다
     suspend fun openWorkoutOnWatch(): WatchOpenResult
 

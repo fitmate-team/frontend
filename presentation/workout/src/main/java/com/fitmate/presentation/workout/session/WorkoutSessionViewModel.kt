@@ -7,6 +7,13 @@ import com.fitmate.domain.model.ExerciseGuide
 import com.fitmate.domain.model.FinishWorkout
 import com.fitmate.domain.repository.WorkoutRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.fitmate.domain.model.AiTrainerSettings
+import com.fitmate.domain.repository.AiTrainerSettingsRepository
+import com.fitmate.domain.repository.MemberRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,12 +30,19 @@ data class WorkoutSessionUiState(
     // 운동 종료
     val isFinishing: Boolean = false,
     val isFinished: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+
+    // AI Trainer 설정
+    val aiTrainerSettings: AiTrainerSettings = AiTrainerSettings(),
+    val isAiTrainerSettingsLoading: Boolean = true,
+    val aiTrainerSettingsErrorMessage: String? = null,
 )
 
 @HiltViewModel
 class WorkoutSessionViewModel @Inject constructor(
-    private val workoutRepository: WorkoutRepository
+    private val workoutRepository: WorkoutRepository,
+    private val memberRepository: MemberRepository,
+    private val aiTrainerSettingsRepository: AiTrainerSettingsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WorkoutSessionUiState())
@@ -254,6 +268,68 @@ class WorkoutSessionViewModel @Inject constructor(
                             ?: "운동 기록 저장에 실패했어요."
                     )
                 }
+        }
+    }
+
+    /**
+     * AI Trainder 설정 조회
+     */
+    private var aiTrainerSettingsJob: Job? = null
+
+    fun loadAiTrainerSettings() {
+
+        if (aiTrainerSettingsJob?.isActive == true) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                isAiTrainerSettingsLoading = true,
+                aiTrainerSettingsErrorMessage = null
+            )
+        }
+
+        aiTrainerSettingsJob = viewModelScope.launch {
+
+            try {
+
+                val member = memberRepository
+                    .getMyInfo()
+                    .getOrThrow()
+
+                aiTrainerSettingsRepository
+                    .observeSettings(member.id.toLong())
+                    .collect { settings ->
+
+                        _uiState.update {
+                            it.copy(
+                                aiTrainerSettings = settings,
+                                isAiTrainerSettingsLoading = false,
+                                aiTrainerSettingsErrorMessage = null
+                            )
+                        }
+                    }
+
+            } catch (error: CancellationException) {
+                throw error
+
+            } catch (error: Exception) {
+
+                Log.e(
+                    "FitMateAiSettings",
+                    "AI Trainer 설정 조회 실패",
+                    error
+                )
+
+                _uiState.update {
+                    it.copy(
+                        isAiTrainerSettingsLoading = false,
+                        aiTrainerSettingsErrorMessage =
+                            error.message
+                                ?: "AI Trainer 설정을 불러오지 못했어요."
+                    )
+                }
+            }
         }
     }
 

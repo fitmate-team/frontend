@@ -49,7 +49,8 @@ fun NextWorkoutAdjustmentScreen(
     onBack: () -> Unit,
     onApplySelected: (List<NextWorkoutAdjustmentItem>) -> Unit,
     onGoHome: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showRecommendationReason: Boolean = true
 ) {
     // true = 적용 선택 / false = 그대로 유지 선택
     val selectedIds = remember(items) {
@@ -293,16 +294,19 @@ fun NextWorkoutAdjustmentScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(13.dp))
-
                     // AI 운동 조정 이유
-                    Text(
-                        text = item.reason,
-                        fontFamily = FitMateFontFamily,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = Gray700
-                    )
+                    if (showRecommendationReason && item.reason.isNotBlank()) {
+
+                        Spacer(Modifier.height(13.dp))
+
+                        Text(
+                            text = item.reason,
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = Gray700
+                        )
+                    }
 
                     Spacer(Modifier.height(20.dp))
 
