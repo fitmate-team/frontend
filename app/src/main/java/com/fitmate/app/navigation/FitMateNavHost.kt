@@ -1904,7 +1904,9 @@ private fun NavGraphBuilder.routineCreateGraph(navController: NavHostController)
                     onBack = { navController.popBackStack() },
                     onEditSchedule = { navController.navigate(Route.ROUTINE_SCHEDULE_CHANGE) },
                     onEditPlace = { navController.navigate(Route.ROUTINE_PLACE_CHANGE) },
-                    onGenerate = { navController.navigate(Route.ROUTINE_AI_LOADING) }
+                    onGenerate = {
+                        if (viewModel.canRecommendWeeklyRoutine()) navController.navigate(Route.ROUTINE_AI_LOADING)
+                    }
                 )
             }
         }
