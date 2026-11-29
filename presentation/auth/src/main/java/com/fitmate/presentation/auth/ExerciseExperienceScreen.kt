@@ -28,6 +28,8 @@ import com.fitmate.presentation.designsystem.theme.Spacing2
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing4
 
 private data class ExperienceOption(val level: ExerciseLevel, val title: String, val description: String, val icon: ImageVector)
 
@@ -71,7 +73,7 @@ fun ExerciseExperienceScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        FlexibleSpacer(48.dp, min = Spacing4)
         Text(
             text = "현재 운동 상태는 무엇인가요?",
             style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold),

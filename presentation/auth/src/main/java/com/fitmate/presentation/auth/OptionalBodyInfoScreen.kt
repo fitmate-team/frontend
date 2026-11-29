@@ -13,6 +13,8 @@ import com.fitmate.presentation.designsystem.component.InfoBanner
 import com.fitmate.presentation.designsystem.component.UnitTextField
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Spacing6
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing3
 
 // 1.3 회원가입 (최근 신체 측정 정보)
 @Composable
@@ -46,7 +48,7 @@ fun OptionalBodyInfoScreen(
                 keyboardType = KeyboardType.Decimal
             )
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         SignupLabeledField(label = "체지방률") {
             UnitTextField(
                 value = bodyFatPercent,
@@ -55,7 +57,7 @@ fun OptionalBodyInfoScreen(
                 keyboardType = KeyboardType.Decimal
             )
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         SignupLabeledField(label = "체지방량") {
             UnitTextField(
                 value = bodyFatMass,
@@ -64,7 +66,7 @@ fun OptionalBodyInfoScreen(
                 keyboardType = KeyboardType.Decimal
             )
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         InfoBanner(text = "최근 측정한 정보를 입력할수록\n더 세밀한 운동 추천에 활용할 수 있어요.")
     }
 }

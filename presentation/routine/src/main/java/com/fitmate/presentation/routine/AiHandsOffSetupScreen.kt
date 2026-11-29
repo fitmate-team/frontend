@@ -26,6 +26,8 @@ import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.ShapeLarge
 import com.fitmate.presentation.designsystem.theme.Spacing6
 import com.fitmate.presentation.designsystem.theme.White
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
+import com.fitmate.presentation.designsystem.theme.Spacing3
 
 // 3.4 루틴 조건 수정. 요일 / 운동 시간은 시간 변경 화면, 운동 장소는 장소 변경 화면에서 바꾼다
 @Composable
@@ -53,7 +55,7 @@ fun AiHandsOffSetupScreen(
             SettingChangeItem(icon = Icons.Rounded.WatchLater, label = "운동 시간", value = condition.duration, onEditClick = onEditSchedule)
             SettingChangeItem(icon = Icons.Rounded.LocationOn, label = "운동 장소", value = condition.placeLabel, onEditClick = onEditPlace)
         }
-        Spacer(modifier = Modifier.height(Spacing6))
+        FlexibleSpacer(Spacing6, min = Spacing3)
         InfoBanner(text = "현재 설정을 기준으로 FitMate가 주간 루틴을 다시\n구성해요.")
     }
 }

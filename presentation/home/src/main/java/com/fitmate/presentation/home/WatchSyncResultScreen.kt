@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Smartphone
@@ -37,7 +35,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import com.fitmate.presentation.designsystem.component.FitMateBackTopBar
+import com.fitmate.presentation.designsystem.component.FlexibleSpacer
 import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
 import com.fitmate.presentation.designsystem.theme.Blue400
 import com.fitmate.presentation.designsystem.theme.Blue500
@@ -73,15 +73,15 @@ fun WatchSyncResultScreen(
             .background(White)
     ) {
         FitMateBackTopBar(onBack = onBack, showDivider = false)
-        Column(
+        // 화면이 짧은 폰에서는 위 / 버튼 위 여백이 줄어 스크롤 없이 들어간다
+        FitHeightColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing6),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(114.dp))
+            FlexibleSpacer(114.dp, min = Spacing6)
             SyncDevices()
             Spacer(modifier = Modifier.height(Spacing5))
             Text(
@@ -97,7 +97,7 @@ fun WatchSyncResultScreen(
             )
             Spacer(modifier = Modifier.height(28.dp))
             SyncedItemList()
-            Spacer(modifier = Modifier.height(56.dp))
+            FlexibleSpacer(56.dp, min = Spacing6)
             FitMatePrimaryButton(text = "운동 결과 보기", onClick = onViewResult, height = 50.dp)
             Spacer(modifier = Modifier.height(Spacing4))
             Text(

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Spacing2
 import com.fitmate.presentation.designsystem.theme.Spacing3
+import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.Spacing6
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
@@ -46,14 +45,14 @@ fun FitMateFormScaffold(
             .background(White)
     ) {
         topBar()
-        Column(
+        // 화면이 짧은 폰에서는 제목 위 / 내용 위 / 맨 아래 여백이 줄어 스크롤 없이 들어간다
+        FitHeightColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing6)
         ) {
-            Spacer(modifier = Modifier.height(topSpacing))
+            FlexibleSpacer(topSpacing, min = Spacing3)
             if (title != null) FormTitle(text = title)
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(Spacing2))
@@ -63,9 +62,9 @@ fun FitMateFormScaffold(
                     color = TextSecondary
                 )
             }
-            Spacer(modifier = Modifier.height(contentTopSpacing))
+            FlexibleSpacer(contentTopSpacing, min = Spacing4)
             content()
-            Spacer(modifier = Modifier.height(Spacing6))
+            FlexibleSpacer(Spacing6, min = Spacing3)
         }
         Column(
             modifier = Modifier
