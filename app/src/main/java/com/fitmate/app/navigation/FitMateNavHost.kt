@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -114,7 +115,10 @@ import com.fitmate.presentation.mypage.GymListScreen
 import com.fitmate.presentation.mypage.GymEditScreen
 import com.fitmate.presentation.mypage.GymInfo
 import com.fitmate.presentation.mypage.OutdoorEquipmentEditScreen
-import com.fitmate.presentation.mypage.initialGymList
+import com.fitmate.presentation.mypage.MyPageViewModel
+import com.fitmate.presentation.mypage.MyPageUiState
+import com.fitmate.presentation.mypage.toEquipmentGroupsUi
+
 
 //workout
 import com.fitmate.presentation.workout.today.WorkoutViewModel
@@ -167,7 +171,6 @@ fun FitMateNavHost() {
 
     // 루틴 탭에서 연 요일 상세 (요일 문구)
     var routineDetailDayLabel by remember { mutableStateOf("월") }
-    var mypageEquipmentEditTitle by remember { mutableStateOf("홈트 기구 편집") }
 
 
     var selectedWorkoutMinutes by remember {
@@ -178,31 +181,8 @@ fun FitMateNavHost() {
         mutableStateOf<List<ExerciseSetting>>(emptyList())
     }
 
-    // 마이페이지
-    var avoidedExercises by remember {
-        mutableStateOf(listOf<String>())
-    }
-    var gyms by remember {
-        mutableStateOf(initialGymList)
-    }
-    var homeEquipment by remember {
-        mutableStateOf(
-            listOf(
-                "덤벨",
-                "케틀벨",
-                "저항 밴드",
-                "파워랙/스쿼트랙",
-                "줄넘기",
-                "엘립티컬"
-            )
-        )
-    }
 
-    var outdoorEquipment by remember {
-        mutableStateOf(
-            listOf("줄넘기")
-        )
-    }
+
 
     Scaffold(
         bottomBar = {
@@ -381,10 +361,14 @@ fun FitMateNavHost() {
                     )
                 }
 
-                // 중량 저장 성공 시 운동 시작
                 LaunchedEffect(workoutState.isExerciseSaved) {
                     if (workoutState.isExerciseSaved) {
                         workoutViewModel.clearExerciseSaved()
+
+                        // 중량 설정 화면 종료
+                        navController.popBackStack()
+
+                        // 운동 시작 요청
                         workoutViewModel.startWorkout()
                     }
                 }
@@ -527,21 +511,45 @@ fun FitMateNavHost() {
                     navController.getBackStackEntry(Route.WORKOUT)
                 }
 
-                val viewModel: WorkoutViewModel = hiltViewModel(workoutEntry)
-                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val viewModel: WorkoutViewModel =
+                    hiltViewModel(workoutEntry)
+
+                val uiState by viewModel.uiState
+                    .collectAsStateWithLifecycle()
 
                 LaunchedEffect(viewModel) {
                     viewModel.loadWorkoutEnvironments()
                 }
 
-                LaunchedEffect(uiState.isLocationUpdated) {
-                    if (uiState.isLocationUpdated) {
-                        viewModel.clearLocationUpdated()
-                        navController.popBackStack(Route.WORKOUT, inclusive = false)
+                // 운동 환경 설정 화면에서 복귀했을 때 다시 조회
+                val equipmentUpdated by backStackEntry
+                    .savedStateHandle
+                    .getStateFlow("equipment_updated", false)
+                    .collectAsStateWithLifecycle()
+
+                LaunchedEffect(equipmentUpdated) {
+                    if (equipmentUpdated) {
+                        backStackEntry.savedStateHandle[
+                            "equipment_updated"
+                        ] = false
+
+                        viewModel.loadWorkoutEnvironments()
                     }
                 }
 
-                val environments = uiState.environments?.environments.orEmpty()
+                LaunchedEffect(uiState.isLocationUpdated) {
+                    if (uiState.isLocationUpdated) {
+                        viewModel.clearLocationUpdated()
+
+                        navController.popBackStack(
+                            Route.WORKOUT,
+                            inclusive = false
+                        )
+                    }
+                }
+
+                val environments =
+                    uiState.environments?.environments.orEmpty()
 
                 val currentEnvironmentId =
                     uiState.workout?.workoutEnvironmentId
@@ -564,63 +572,147 @@ fun FitMateNavHost() {
                     ?: uiState.workout?.locationName
                     ?: ""
 
-                val gymEnvironments = environments.filter {
-                    it.locationType == "GYM"
+                val gymNames = environments
+                    .filter {
+                        it.locationType == "GYM"
+                    }
+                    .mapNotNull {
+                        it.gymName
+                    }
+
+                // 선택한 장소에 해당하는 운동 환경 찾기
+                fun findEnvironment(
+                    place: WorkoutPlace,
+                    gymName: String?
+                ) = environments.firstOrNull {
+                    when (place) {
+                        WorkoutPlace.GYM ->
+                            it.locationType == "GYM" &&
+                                    it.gymName == gymName
+
+                        WorkoutPlace.HOME ->
+                            it.locationType == "HOME"
+
+                        WorkoutPlace.OUTDOOR ->
+                            it.locationType == "OUTDOOR"
+                    }
                 }
-
-                val gymNames = gymEnvironments.mapNotNull {
-                    it.gymName
-                }
-
-
-
 
                 WorkoutLocationScreen(
                     currentGym = currentGym,
+
                     gymOptions = gymNames,
+
                     initialPlace = currentPlace,
-                    isLoading = uiState.isLocationLoading ||
-                            uiState.isLocationSaving,
+
+                    isLoading =
+                        uiState.isLocationLoading ||
+                                uiState.isLocationSaving ||
+                                uiState.locationErrorMessage != null,
 
                     onBack = {
                         navController.popBackStack()
                     },
 
-                    onConfirm = { place, gymName ->
+                    // 운동기구 등록 여부 확인
+                    requiresEquipmentSetup = { place, gymName ->
 
-                        val selectedEnvironment = environments.firstOrNull {
-                            when (place) {
-                                WorkoutPlace.GYM ->
-                                    it.locationType == "GYM" &&
-                                            it.gymName == gymName
+                        val environment = findEnvironment(
+                            place,
+                            gymName
+                        )
 
-                                WorkoutPlace.HOME ->
-                                    it.locationType == "HOME"
+                        environment == null ||
+                                !viewModel.hasRegisteredEquipment(
+                                    environment.id
+                                )
+                    },
 
-                                WorkoutPlace.OUTDOOR ->
-                                    it.locationType == "OUTDOOR"
-                            }
-                        }
+                    // 운동 환경 설정 화면으로 이동
+                    onOpenEquipmentSettings = { place, gymName ->
 
-                        if (selectedEnvironment != null) {
-                            if (selectedEnvironment.id == currentEnvironmentId) {
-                                // 같은 장소라면 API 호출 없이 이전 화면으로 이동
-                                navController.popBackStack()
-                            } else {
-                                // 다른 장소라면 서버에서 재추천 필요 여부 검사
-                                viewModel.updateWorkoutLocation(selectedEnvironment.id)
+                        when (place) {
 
+                            WorkoutPlace.HOME -> {
                                 navController.navigate(
-                                    Route.WORKOUT_RECOMMENDATION_LOADING
+                                    "mypage_home_equipment_edit"
                                 )
                             }
+
+                            WorkoutPlace.OUTDOOR -> {
+                                navController.navigate(
+                                    "mypage_outdoor_equipment_edit"
+                                )
+                            }
+
+                            WorkoutPlace.GYM -> {
+
+                                val environment = findEnvironment(
+                                    place,
+                                    gymName
+                                )
+
+                                if (environment == null) {
+                                    navController.navigate(
+                                        "mypage_gym_add"
+                                    )
+                                } else {
+                                    navController.navigate(
+                                        "mypage_gym_edit/${environment.id}"
+                                    )
+                                }
+                            }
+                        }
+                    },
+
+                    // 기존 운동 장소 변경 및 AI 재추천
+                    onConfirm = { place, gymName ->
+
+                        val selectedEnvironment = findEnvironment(
+                            place,
+                            gymName
+                        )
+
+                        if (selectedEnvironment == null) {
+
+                            when (place) {
+                                WorkoutPlace.HOME ->
+                                    navController.navigate(
+                                        "mypage_home_equipment_edit"
+                                    )
+
+                                WorkoutPlace.OUTDOOR ->
+                                    navController.navigate(
+                                        "mypage_outdoor_equipment_edit"
+                                    )
+
+                                WorkoutPlace.GYM ->
+                                    navController.navigate(
+                                        "mypage_gym_add"
+                                    )
+                            }
+
+                        } else if (
+                            selectedEnvironment.id == currentEnvironmentId
+                        ) {
+
+                            navController.popBackStack()
+
+                        } else {
+
+                            viewModel.updateWorkoutLocation(
+                                selectedEnvironment.id
+                            )
+
+                            navController.navigate(
+                                Route.WORKOUT_RECOMMENDATION_LOADING
+                            )
                         }
                     }
                 )
 
-
-
                 uiState.locationErrorMessage?.let { message ->
+
                     FitMateDialog(
                         title = "운동 장소 변경 실패",
                         message = message,
@@ -630,13 +722,6 @@ fun FitMateNavHost() {
                     )
                 }
             }
-
-
-
-
-
-
-
 
             composable(Route.WORKOUT_RECOMMENDATION_LOADING) { backStackEntry ->
 
@@ -1249,6 +1334,11 @@ fun FitMateNavHost() {
                 val viewModel: WorkoutSessionViewModel = hiltViewModel()
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+                // AI Trainer 설정 조회
+                LaunchedEffect(viewModel) {
+                    viewModel.loadAiTrainerSettings()
+                }
+
                 val analysisViewModel: WorkoutAnalysisViewModel =
                     hiltViewModel(backStackEntry)
 
@@ -1323,9 +1413,17 @@ fun FitMateNavHost() {
                     .orEmpty()
 
 
-                // 3. 서버 저장 성공 시 홈으로 이동
+                // 수동 적용 모드에서만 저장 성공 즉시 홈으로 이동
                 LaunchedEffect(analysisState.isAdjustmentsApplied) {
-                    if (analysisState.isAdjustmentsApplied) {
+
+                    val isAutoApplyMode =
+                        uiState.aiTrainerSettings.routineAdjustmentEnabled &&
+                                uiState.aiTrainerSettings.autoApplyEnabled
+
+                    if (
+                        analysisState.isAdjustmentsApplied &&
+                        !isAutoApplyMode
+                    ) {
                         navController.navigate(Route.HOME) {
                             popUpTo(Route.HOME) {
                                 inclusive = false
@@ -1352,6 +1450,27 @@ fun FitMateNavHost() {
 
                         WorkoutProgressScreen(
                             exercises = progressExercises,
+
+                            // AI Trainer 설정
+                            aiTrainerSettings = uiState.aiTrainerSettings,
+
+                            isAiTrainerSettingsLoading =
+                                uiState.isAiTrainerSettingsLoading,
+
+                            aiTrainerSettingsErrorMessage =
+                                uiState.aiTrainerSettingsErrorMessage,
+
+                            onRetryAiTrainerSettings = {
+                                viewModel.loadAiTrainerSettings()
+                            },
+
+                            // AI 추천 변경사항 적용 상태
+                            isApplyingAdjustments =
+                                analysisState.isApplyingAdjustments,
+                            isAdjustmentsApplied =
+                                analysisState.isAdjustmentsApplied,
+                            applyErrorMessage =
+                                analysisState.applyErrorMessage,
 
                             // 운동 기록 저장 상태
                             isWorkoutSaved = uiState.isFinished,
@@ -1482,8 +1601,13 @@ fun FitMateNavHost() {
                                     return@WorkoutProgressScreen
                                 }
 
-                                // 프론트 난이도를 서버 Enum으로 변환
-                                val perceivedDifficulty = result.difficulty.apiValue
+                                // 난이도 질문 OFF인 경우 기본 난이도 적용
+                                val perceivedDifficulty =
+                                    if (uiState.aiTrainerSettings.difficultyQuestionEnabled) {
+                                        result.difficulty.apiValue
+                                    } else {
+                                        "APPROPRIATE"
+                                    }
 
                                 val request = FinishWorkout(
                                     dailyRoutineId = dailyRoutineId,
@@ -1508,14 +1632,18 @@ fun FitMateNavHost() {
                         )
 
 
-                        analysisState.applyErrorMessage?.let { message ->
-                            FitMateDialog(
-                                title = "운동 강도 저장 실패",
-                                message = message,
-                                showDismissButton = false,
-                                onConfirm = analysisViewModel::clearApplyError,
-                                onDismiss = analysisViewModel::clearApplyError
-                            )
+                        // 수동 적용 모드에서만 저장 실패 다이얼로그 표시
+                        if (!uiState.aiTrainerSettings.autoApplyEnabled) {
+
+                            analysisState.applyErrorMessage?.let { message ->
+                                FitMateDialog(
+                                    title = "운동 강도 저장 실패",
+                                    message = message,
+                                    showDismissButton = false,
+                                    onConfirm = analysisViewModel::clearApplyError,
+                                    onDismiss = analysisViewModel::clearApplyError
+                                )
+                            }
                         }
 
 
@@ -1646,213 +1774,775 @@ fun FitMateNavHost() {
 
 
 
-            composable(Route.MYPAGE) {
+            myPageComposable(
+                navController,
+                Route.MYPAGE
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.loadMyPage()
+                }
+
                 MyPageScreen(
+                    member = state.member,
+                    isLoading = state.isMemberLoading,
+                    errorMessage = state.memberErrorMessage,
+                    onRetry = viewModel::loadMember,
+
                     onOpenMenu = { menu ->
                         when (menu) {
                             "운동 프로필" -> {
-                                navController.navigate(Route.MYPAGE_BODY_PROFILE)
+                                navController.navigate(
+                                    Route.MYPAGE_BODY_PROFILE
+                                )
                             }
 
                             "내 운동 환경" -> {
-                                navController.navigate(Route.MYPAGE_WORKOUT_ENVIRONMENT)
+                                navController.navigate(
+                                    Route.MYPAGE_WORKOUT_ENVIRONMENT
+                                )
                             }
 
                             "AI Trainer 설정" -> {
-                                navController.navigate(Route.MYPAGE_AI_TRAINER_SETTINGS)
+                                navController.navigate(
+                                    Route.MYPAGE_AI_TRAINER_SETTINGS
+                                )
                             }
 
                             "앱 설정" -> {
-                                navController.navigate(Route.MYPAGE_APP_SETTINGS)
-                            }
-                        }
-                    }
-                )
-            }
-
-            composable(Route.MYPAGE_BODY_PROFILE) {
-                BodyProfileScreen(
-                    onBack = { navController.popBackStack() },
-                    onSave = {
-                        navController.navigate("mypage_body_profile_edit")
-                    }
-                )
-            }
-
-            composable("mypage_body_profile_edit") {
-                BodyProfileEditScreen(
-                    onBack = {
-                        navController.popBackStack()
-                    },
-                    onSave = {
-                        navController.popBackStack()
-                    },
-                    avoidedExercises = avoidedExercises,
-                    onOpenExerciseSelect = {
-                        navController.navigate("mypage_avoid_exercise_select")
-                    },
-                    onRemoveExercise = { exercise ->
-                        avoidedExercises = avoidedExercises - exercise
-                    }
-                )
-            }
-
-            composable("mypage_avoid_exercise_select") {
-                WorkoutExerciseSelectScreen(
-                    initialSelectedIds = emptySet(),
-                    buttonLabel = "다음",
-                    onBack = {
-                        navController.popBackStack()
-                    },
-                    onNext = { selectedExercises ->
-                        avoidedExercises = selectedExercises.map { it.name }
-                        navController.popBackStack()
-                    }
-                )
-            }
-
-
-            composable(Route.MYPAGE_WORKOUT_ENVIRONMENT) {
-                WorkoutEnvironmentSelectionScreen(
-                    onBack = {
-                        navController.popBackStack()
-                    },
-                    onOpenGym = {
-                        navController.navigate("mypage_gym_list")
-                    },
-                    onOpenHome = {
-                        navController.navigate("mypage_home_equipment_edit")
-                    },
-                    onOpenOutdoor = {
-                        navController.navigate("mypage_outdoor_equipment_edit")
-                    }
-                )
-            }
-
-
-            composable("mypage_gym_list") {
-                GymListScreen(
-                    gyms = gyms,
-                    onBack = {
-                        navController.popBackStack()
-                    },
-                    onEditGym = { gymId ->
-                        navController.navigate("mypage_gym_edit/$gymId")
-                    },
-                    onAddGym = {
-                        navController.navigate("mypage_gym_add")
-                    },
-                    onToggleFavorite = { gymId ->
-                        gyms = gyms.map { gym ->
-                            if (gym.id == gymId) {
-                                gym.copy(
-                                    isFavorite = !gym.isFavorite
+                                navController.navigate(
+                                    Route.MYPAGE_APP_SETTINGS
                                 )
-                            } else {
-                                gym
                             }
                         }
                     }
                 )
             }
 
-            composable("mypage_gym_edit/{gymId}") { entry ->
-                val gymId = entry.arguments
-                    ?.getString("gymId")
-                    ?.toIntOrNull()
+            myPageComposable(
+                navController,
+                Route.MYPAGE_BODY_PROFILE
+            ) { viewModel, state ->
 
-                val gym = gyms.firstOrNull { it.id == gymId }
+                LaunchedEffect(viewModel) {
+                    viewModel.loadMember()
+                }
 
-                if (gym != null) {
-                    GymEditScreen(
-                        isAddMode = false,
-                        initialName = gym.name,
-                        initialEquipment = gym.equipment,
-                        onBack = {
-                            navController.popBackStack()
-                        },
-                        onSave = { name, equipment ->
-                            gyms = gyms.map {
-                                if (it.id == gym.id) {
-                                    it.copy(
-                                        name = name,
-                                        equipment = equipment
-                                    )
-                                } else {
-                                    it
-                                }
+                BodyProfileScreen(
+                    member = state.member,
+                    isLoading = state.isMemberLoading,
+                    errorMessage = state.memberErrorMessage,
+
+                    onRetry = viewModel::loadMember,
+
+                    onBack = {
+                        navController.popBackStack()
+                    },
+
+                    onSave = {
+                        viewModel.startProfileEdit()
+
+                        navController.navigate(
+                            "mypage_body_profile_edit"
+                        )
+                    }
+                )
+            }
+
+            myPageComposable(
+                navController,
+                "mypage_body_profile_edit"
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.clearActionError()
+                    viewModel.loadExercises()
+                }
+
+                BodyProfileEditScreen(
+                    member = state.member,
+
+                    exercises = state.exercises,
+
+                    avoidedExerciseCodes =
+                        state.profileDraft?.excludedExerciseCodes
+                            ?: state.member?.excludedExerciseCodes
+                            ?: emptySet(),
+
+                    isLoading = state.isMemberLoading,
+                    isSaving = state.isSaving,
+
+                    errorMessage =
+                        state.actionErrorMessage
+                            ?: state.memberErrorMessage
+                            ?: state.exerciseErrorMessage,
+
+                    onRetry = {
+                        viewModel.clearActionError()
+                        viewModel.loadMember()
+                        viewModel.loadExercises(forceRefresh = true)
+                    },
+
+                    onBack = {
+                        viewModel.discardProfileDraft()
+                        viewModel.clearActionError()
+                        navController.popBackStack()
+                    },
+
+                    onSave = { profile ->
+                        viewModel.updateProfileDraft { profile }
+
+                        viewModel.saveProfile(
+                            onSuccess = {
+                                navController.popBackStack()
                             }
-                            navController.popBackStack()
-                        }
+                        )
+                    },
+
+                    onOpenExerciseSelect = {
+                        navController.navigate(
+                            "mypage_avoid_exercise_select"
+                        )
+                    },
+
+                    onRemoveExercise = { exerciseCode ->
+                        viewModel.removeExcludedExercise(exerciseCode)
+                    }
+                )
+            }
+
+            myPageComposable(
+                navController,
+                "mypage_avoid_exercise_select"
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.loadExercises()
+                }
+
+                val excludedCodes =
+                    state.profileDraft?.excludedExerciseCodes
+                        ?: state.member?.excludedExerciseCodes
+                        ?: emptySet()
+
+                val exercises = state.exercises.mapIndexed { index, exercise ->
+                    SelectableExercise(
+                        id = index + 1,
+                        name = exercise.name,
+                        category = when (exercise.primaryMuscle.name) {
+                            "CHEST" -> "가슴"
+                            "TRICEPS" -> "삼두"
+                            "BACK" -> "등"
+                            "SHOULDERS" -> "어깨"
+                            "LEGS_GLUTES" -> "하체"
+                            "BICEPS" -> "이두"
+                            "CORE" -> "코어"
+                            "FULL_BODY" -> "전신"
+                            "CARDIO" -> "유산소"
+                            else -> exercise.primaryMuscle.name
+                        },
+                        equipment = exercise.type.name,
+                        exerciseCode = exercise.code,
+                        baselineRecordType = exercise.recordType.name
                     )
+                }
+
+                when {
+                    state.isExerciseLoading -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
+                    state.exerciseErrorMessage != null -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                state.exerciseErrorMessage
+                                    ?: "운동 목록을 불러오지 못했어요."
+                            )
+
+                            Button(
+                                onClick = {
+                                    viewModel.loadExercises(
+                                        forceRefresh = true
+                                    )
+                                }
+                            ) {
+                                Text("다시 시도")
+                            }
+
+                            Button(
+                                onClick = {
+                                    navController.popBackStack()
+                                }
+                            ) {
+                                Text("뒤로 가기")
+                            }
+                        }
+                    }
+
+                    else -> {
+                        WorkoutExerciseSelectScreen(
+                            exercises = exercises,
+
+                            initialSelectedIds = exercises
+                                .filter {
+                                    it.exerciseCode in excludedCodes
+                                }
+                                .map { it.id }
+                                .toSet(),
+
+                            buttonLabel = "다음",
+
+                            onBack = {
+                                navController.popBackStack()
+                            },
+
+                            onNext = { selectedExercises ->
+                                viewModel.setExcludedExercises(
+                                    selectedExercises
+                                        .map { it.exerciseCode }
+                                        .toSet()
+                                )
+
+                                navController.popBackStack()
+                            }
+                        )
+                    }
                 }
             }
 
-            composable("mypage_gym_add") {
+
+            myPageComposable(
+                navController,
+                Route.MYPAGE_WORKOUT_ENVIRONMENT
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.loadWorkoutEnvironments()
+                }
+
+                WorkoutEnvironmentSelectionScreen(
+                    primaryLocation =
+                        state.workoutEnvironments?.primaryLocation
+                            ?: state.member?.exerciseLocation,
+
+                    isLoading = state.isEnvironmentLoading,
+                    isSaving = state.isSaving,
+
+                    errorMessage =
+                        state.actionErrorMessage
+                            ?: state.environmentErrorMessage,
+
+                    onRetry = viewModel::loadWorkoutEnvironments,
+
+                    onBack = {
+                        viewModel.clearActionError()
+                        navController.popBackStack()
+                    },
+
+                    onOpenGym = {
+                        navController.navigate("mypage_gym_list")
+                    },
+
+                    onOpenHome = {
+                        navController.navigate(
+                            "mypage_home_equipment_edit"
+                        )
+                    },
+
+                    onOpenOutdoor = {
+                        navController.navigate(
+                            "mypage_outdoor_equipment_edit"
+                        )
+                    },
+
+                    onSavePrimaryLocation = { location ->
+                        viewModel.updatePrimaryLocation(location) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
+            }
+
+
+            myPageComposable(
+                navController,
+                "mypage_gym_list"
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.loadMember()
+                    viewModel.loadWorkoutEnvironments()
+                    viewModel.loadEquipments(ExerciseLocation.GYM)
+                }
+
+                val equipmentNames = state.equipmentsByLocation[
+                    ExerciseLocation.GYM
+                ].orEmpty().associate {
+                    it.code to it.name
+                }
+
+                val gyms = state.workoutEnvironments
+                    ?.environments
+                    .orEmpty()
+                    .filter {
+                        it.location == ExerciseLocation.GYM
+                    }
+                    .map { environment ->
+                        GymInfo(
+                            id = environment.id,
+                            name = environment.gymName.orEmpty(),
+                            equipment = environment.equipmentCodes.map { code ->
+                                equipmentNames[code] ?: code
+                            },
+                            isFavorite = environment.id in state.favoriteGymIds
+                        )
+                    }
+
+                GymListScreen(
+                    gyms = gyms,
+
+                    isLoading =
+                        state.isMemberLoading ||
+                                state.isEnvironmentLoading ||
+                                state.isEquipmentLoading,
+
+                    isSaving = state.isSaving,
+
+                    errorMessage =
+                        state.actionErrorMessage
+                            ?: state.environmentErrorMessage
+                            ?: state.equipmentErrorMessage
+                            ?: state.memberErrorMessage,
+
+                    onRetry = {
+                        viewModel.clearActionError()
+                        viewModel.loadMember()
+                        viewModel.loadWorkoutEnvironments()
+                        viewModel.loadEquipments(
+                            ExerciseLocation.GYM,
+                            forceRefresh = true
+                        )
+                    },
+
+                    onBack = {
+                        navController.popBackStack()
+                    },
+
+                    onEditGym = { gymId ->
+                        navController.navigate(
+                            "mypage_gym_edit/$gymId"
+                        )
+                    },
+
+                    onAddGym = {
+                        navController.navigate("mypage_gym_add")
+                    },
+
+                    onToggleFavorite = if (state.member != null) {
+                        { gymId ->
+                            viewModel.toggleGymFavorite(gymId)
+                        }
+                    } else {
+                        null
+                    }
+                )
+            }
+
+
+            myPageComposable(
+                navController,
+                "mypage_gym_edit/{gymId}"
+            ) { viewModel, state ->
+
+                val gymId = navController.currentBackStackEntry
+                    ?.arguments
+                    ?.getString("gymId")
+                    ?.toLongOrNull()
+
+                LaunchedEffect(gymId) {
+                    viewModel.clearActionError()
+                    viewModel.loadWorkoutEnvironments()
+                    viewModel.loadEquipments(ExerciseLocation.GYM)
+                }
+
+                val gym = state.workoutEnvironments
+                    ?.environments
+                    ?.firstOrNull {
+                        it.id == gymId &&
+                                it.location == ExerciseLocation.GYM
+                    }
+
+                GymEditScreen(
+                    isAddMode = false,
+
+                    initialName = gym?.gymName.orEmpty(),
+
+                    initialEquipment =
+                        gym?.equipmentCodes.orEmpty(),
+
+                    equipmentGroups = if (gym != null) {
+                        state.equipmentsByLocation[
+                            ExerciseLocation.GYM
+                        ].orEmpty().toEquipmentGroupsUi()
+                    } else {
+                        emptyList()
+                    },
+
+                    isLoading = state.isEnvironmentLoading ||
+                            state.isEquipmentLoading,
+
+                    isSaving = state.isSaving,
+
+                    errorMessage = state.actionErrorMessage
+                        ?: state.environmentErrorMessage
+                        ?: state.equipmentErrorMessage
+                        ?: if (
+                            !state.isEnvironmentLoading &&
+                            gym == null
+                        ) {
+                            "헬스장 정보를 찾을 수 없어요."
+                        } else {
+                            null
+                        },
+
+                    onRetry = {
+                        viewModel.clearActionError()
+                        viewModel.loadWorkoutEnvironments()
+                        viewModel.loadEquipments(
+                            ExerciseLocation.GYM,
+                            forceRefresh = true
+                        )
+                    },
+
+                    onBack = {
+                        viewModel.clearActionError()
+                        navController.popBackStack()
+                    },
+
+                    onSave = { gymName, equipmentCodes ->
+                        gym?.let { environment ->
+                            viewModel.updateWorkoutEnvironment(
+                                environmentId = environment.id,
+                                gymName = gymName,
+                                equipmentCodes = equipmentCodes,
+                                onSuccess = {
+
+                                    navController.previousBackStackEntry
+                                        ?.savedStateHandle
+                                        ?.set("equipment_updated", true)
+
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+
+            myPageComposable(
+                navController,
+                "mypage_gym_add"
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.clearActionError()
+                    viewModel.loadEquipments(ExerciseLocation.GYM)
+                }
+
                 GymEditScreen(
                     isAddMode = true,
-                    onBack = {
-                        navController.popBackStack()
-                    },
-                    onSave = { name, equipment ->
-                        val newId = (gyms.maxOfOrNull { it.id } ?: 0) + 1
 
-                        gyms = gyms + GymInfo(
-                            id = newId,
-                            name = name,
-                            equipment = equipment
+                    equipmentGroups = state.equipmentsByLocation[
+                        ExerciseLocation.GYM
+                    ].orEmpty().toEquipmentGroupsUi(),
+
+                    isLoading = state.isEquipmentLoading,
+                    isSaving = state.isSaving,
+
+                    errorMessage = state.actionErrorMessage
+                        ?: state.equipmentErrorMessage,
+
+                    onRetry = {
+                        viewModel.clearActionError()
+                        viewModel.loadEquipments(
+                            ExerciseLocation.GYM,
+                            forceRefresh = true
                         )
+                    },
 
+                    onBack = {
+                        viewModel.clearActionError()
                         navController.popBackStack()
+                    },
+
+                    onSave = { gymName, equipmentCodes ->
+                        viewModel.addGym(
+                            gymName = gymName,
+                            equipmentCodes = equipmentCodes,
+                            onSuccess = {
+
+                                navController.previousBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set("equipment_updated", true)
+
+                                navController.popBackStack()
+                            }
+                        )
                     }
                 )
             }
 
-            composable(Route.MYPAGE_AI_TRAINER_SETTINGS) {
+            myPageComposable(
+                navController,
+                Route.MYPAGE_AI_TRAINER_SETTINGS
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.reloadAiTrainerSettings()
+                }
+
                 AiTrainerSettingsScreen(
-                    onBack = { navController.popBackStack() }
+
+                    onBack = {
+                        viewModel.clearAiTrainerSettingsError()
+                        navController.popBackStack()
+                    },
+
+                    settings = state.aiTrainerSettings,
+
+                    isLoading =
+                        state.isMemberLoading ||
+                                (
+                                        state.isAiTrainerSettingsLoading &&
+                                                state.memberErrorMessage == null
+                                        ),
+
+                    errorMessage =
+                        state.aiTrainerSettingsErrorMessage
+                            ?: state.memberErrorMessage,
+
+                    onRetry = {
+                        viewModel.reloadAiTrainerSettings()
+                    },
+
+                    // AI 루틴 조정 제안
+                    onRoutineAdjustmentChange = { enabled ->
+                        viewModel.setRoutineAdjustmentEnabled(enabled)
+                    },
+
+                    // 운동 후 난이도 질문
+                    onDifficultyQuestionChange = { enabled ->
+                        viewModel.setDifficultyQuestionEnabled(enabled)
+                    },
+
+                    // AI 추천 이유 표시
+                    onRecommendationReasonChange = { enabled ->
+                        viewModel.setRecommendationReasonEnabled(enabled)
+                    },
+
+                    // 루틴 변경 자동 적용
+                    onAutoApplyChange = { enabled ->
+                        viewModel.setAutoApplyEnabled(enabled)
+                    }
                 )
             }
 
-            composable(Route.MYPAGE_APP_SETTINGS) {
+            myPageComposable(
+                navController,
+                Route.MYPAGE_APP_SETTINGS
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.clearActionError()
+                }
+
                 AppSettingsScreen(
-                    onBack = { navController.popBackStack() },
-                    onSave = { navController.popBackStack() },
+                    isSaving = state.isSaving,
+
+                    errorMessage = state.actionErrorMessage,
+
+                    onClearError = viewModel::clearActionError,
+
+                    onBack = {
+                        viewModel.clearActionError()
+                        navController.popBackStack()
+                    },
+
+                    onSave = {
+                        navController.popBackStack()
+                    },
+
                     onLogout = {
-                        navController.navigate(Route.LOGIN) {
-                            popUpTo(0) { inclusive = true }
-                        }
+                        viewModel.logout()
                     },
+
                     onDeleteAccount = {
-                        navController.navigate(Route.LOGIN) {
-                            popUpTo(0) { inclusive = true }
+                        viewModel.deleteAccount()
+                    }
+                )
+            }
+
+            myPageComposable(
+                navController,
+                "mypage_home_equipment_edit"
+            ) { viewModel, state ->
+
+                LaunchedEffect(viewModel) {
+                    viewModel.clearActionError()
+                    viewModel.loadWorkoutEnvironments()
+                    viewModel.loadEquipments(ExerciseLocation.HOME)
+                }
+
+                val environment = state.workoutEnvironments
+                    ?.environments
+                    ?.firstOrNull {
+                        it.location == ExerciseLocation.HOME
+                    }
+
+                HomeEquipmentEditScreen(
+                    initialEquipment =
+                        environment?.equipmentCodes.orEmpty(),
+
+                    equipmentGroups = if (environment != null) {
+                        state.equipmentsByLocation[
+                            ExerciseLocation.HOME
+                        ].orEmpty().toEquipmentGroupsUi()
+                    } else {
+                        emptyList()
+                    },
+
+                    isLoading = state.isEnvironmentLoading ||
+                            state.isEquipmentLoading,
+
+                    isSaving = state.isSaving,
+
+                    errorMessage = state.actionErrorMessage
+                        ?: state.environmentErrorMessage
+                        ?: state.equipmentErrorMessage
+                        ?: if (
+                            !state.isEnvironmentLoading &&
+                            environment == null
+                        ) {
+                            "등록된 집 운동 환경을 찾을 수 없어요."
+                        } else {
+                            null
+                        },
+
+                    onRetry = {
+                        viewModel.clearActionError()
+                        viewModel.loadWorkoutEnvironments()
+                        viewModel.loadEquipments(
+                            ExerciseLocation.HOME,
+                            forceRefresh = true
+                        )
+                    },
+
+                    onBack = {
+                        viewModel.clearActionError()
+                        navController.popBackStack()
+                    },
+
+                    onSave = { equipmentCodes ->
+                        environment?.let {
+                            viewModel.updateWorkoutEnvironment(
+                                environmentId = it.id,
+                                gymName = null,
+                                equipmentCodes = equipmentCodes,
+                                onSuccess = {
+
+                                    navController.previousBackStackEntry
+                                        ?.savedStateHandle
+                                        ?.set("equipment_updated", true)
+
+                                    navController.popBackStack()
+                                }
+                            )
                         }
                     }
                 )
             }
 
-            composable("mypage_home_equipment_edit") {
-                HomeEquipmentEditScreen(
-                    initialEquipment = homeEquipment,
-                    onBack = {
-                        navController.popBackStack()
-                    },
-                    onSave = { updatedEquipment ->
-                        homeEquipment = updatedEquipment
-                        navController.popBackStack()
-                    }
-                )
-            }
+            myPageComposable(
+                navController,
+                "mypage_outdoor_equipment_edit"
+            ) { viewModel, state ->
 
-            composable("mypage_outdoor_equipment_edit") {
+                LaunchedEffect(viewModel) {
+                    viewModel.clearActionError()
+                    viewModel.loadWorkoutEnvironments()
+                    viewModel.loadEquipments(ExerciseLocation.OUTDOOR)
+                }
+
+                val environment = state.workoutEnvironments
+                    ?.environments
+                    ?.firstOrNull {
+                        it.location == ExerciseLocation.OUTDOOR
+                    }
+
                 OutdoorEquipmentEditScreen(
-                    initialEquipment = outdoorEquipment,
+                    initialEquipment =
+                        environment?.equipmentCodes.orEmpty(),
+
+                    equipmentGroups = if (environment != null) {
+                        state.equipmentsByLocation[
+                            ExerciseLocation.OUTDOOR
+                        ].orEmpty().toEquipmentGroupsUi()
+                    } else {
+                        emptyList()
+                    },
+
+                    isLoading = state.isEnvironmentLoading ||
+                            state.isEquipmentLoading,
+
+                    isSaving = state.isSaving,
+
+                    errorMessage = state.actionErrorMessage
+                        ?: state.environmentErrorMessage
+                        ?: state.equipmentErrorMessage
+                        ?: if (
+                            !state.isEnvironmentLoading &&
+                            environment == null
+                        ) {
+                            "등록된 야외 운동 환경을 찾을 수 없어요."
+                        } else {
+                            null
+                        },
+
+                    onRetry = {
+                        viewModel.clearActionError()
+                        viewModel.loadWorkoutEnvironments()
+                        viewModel.loadEquipments(
+                            ExerciseLocation.OUTDOOR,
+                            forceRefresh = true
+                        )
+                    },
+
                     onBack = {
+                        viewModel.clearActionError()
                         navController.popBackStack()
                     },
-                    onSave = { updatedEquipment ->
-                        outdoorEquipment = updatedEquipment
-                        navController.popBackStack()
+
+                    onSave = { equipmentCodes ->
+                        environment?.let {
+                            viewModel.updateWorkoutEnvironment(
+                                environmentId = it.id,
+                                gymName = null,
+                                equipmentCodes = equipmentCodes,
+                                onSuccess = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
                     }
                 )
             }
@@ -2380,3 +3070,54 @@ private fun NavHostController.navigateToTab(route: String) {
     }
 }
 
+private fun NavGraphBuilder.myPageComposable(
+    navController: NavHostController,
+    route: String,
+    content: @Composable (
+        MyPageViewModel,
+        MyPageUiState
+    ) -> Unit
+) {
+    composable(route) { entry ->
+
+        val ownerEntry = remember(entry) {
+
+            val previousEntry =
+                navController.previousBackStackEntry
+
+            if (
+                previousEntry?.destination?.route ==
+                Route.WORKOUT_LOCATION
+            ) {
+                entry
+            } else {
+                try {
+                    navController.getBackStackEntry(
+                        Route.MYPAGE
+                    )
+                } catch (_: IllegalArgumentException) {
+                    entry
+                }
+            }
+        }
+
+        val viewModel: MyPageViewModel =
+            hiltViewModel(ownerEntry)
+
+        val state by viewModel.uiState
+            .collectAsStateWithLifecycle()
+
+        LaunchedEffect(state.isSessionEnded) {
+            if (state.isSessionEnded) {
+                navController.navigate(Route.LOGIN) {
+                    popUpTo(navController.graph.id) {
+                        inclusive = true
+                    }
+                    launchSingleTop = true
+                }
+            }
+        }
+
+        content(viewModel, state)
+    }
+}
