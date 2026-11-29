@@ -39,7 +39,16 @@ fun AppSettingsScreen(
     errorMessage: String? = null,
     onWatchConnectedChange: ((Boolean) -> Unit)? = null,
     onHealthConnectedChange: ((Boolean) -> Unit)? = null,
-    onClearError: () -> Unit = {}
+    onClearError: () -> Unit = {},
+
+    // 연동 사용 설정
+    watchEnabled: Boolean = watchConnected,
+
+
+    // 실제 연결 확인 상태
+    isWatchConnectionChecking: Boolean = false,
+    isIntegrationSettingsLoading: Boolean = false,
+    integrationSettingsErrorMessage: String? = null
 ) {
     var showLogoutDialog by rememberSaveable {
         mutableStateOf(false)
@@ -81,29 +90,31 @@ fun AppSettingsScreen(
             IntegrationSettingCard(
                 iconRes = R.drawable.ic_settings_watch,
                 title = "Galaxy Watch / Wear OS",
-                description = "Galaxy Watch 또는 Wear OS 기기와 연동하여 심박수, 소모 칼로리, 운동 중 실시간 데이터를 자동으로 기록할 수 있어요.",
-                checked = watchConnected,
+                description = "Galaxy Watch 또는 Wear OS 기기와 연동하여 운동 중 심박수와 운동 기록을 자동으로 동기화할 수 있어요.",
+                checked = watchEnabled,
+                statusText = when {
+                    isIntegrationSettingsLoading ->
+                        "설정 불러오는 중"
+
+                    !watchEnabled ->
+                        "연결 안 됨"
+
+                    isWatchConnectionChecking ->
+                        "연결 확인 중"
+
+                    watchConnected ->
+                        "연결됨"
+
+                    else ->
+                        "워치 연결 대기 중"
+                },
                 onCheckedChange = { checked ->
-                    if (!isSaving) {
+                    if (!isSaving && !isIntegrationSettingsLoading) {
                         onWatchConnectedChange?.invoke(checked)
                     }
                 }
             )
 
-            Spacer(Modifier.height(12.dp))
-
-            // 건강 데이터 연동
-            IntegrationSettingCard(
-                iconRes = R.drawable.ic_settings_health,
-                title = "건강 데이터 연동",
-                description = "Samsung Health, Google Fit 등의 건강 앱과 연동하면 수면, 걸음 수, 심박수 데이터를 AI 분석에 활용할 수 있어요.",
-                checked = healthConnected,
-                onCheckedChange = { checked ->
-                    if (!isSaving) {
-                        onHealthConnectedChange?.invoke(checked)
-                    }
-                }
-            )
 
             Spacer(Modifier.height(18.dp))
 
@@ -141,6 +152,20 @@ fun AppSettingsScreen(
                     fontFamily = FitMateFontFamily,
                     fontSize = 12.sp,
                     color = Gray500
+                )
+            }
+
+            // 연동 설정 오류
+            if (integrationSettingsErrorMessage != null && !isSaving) {
+
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    text = integrationSettingsErrorMessage,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 12.sp,
+                    color = Red500
                 )
             }
 
@@ -200,6 +225,11 @@ private fun IntegrationSettingCard(
     title: String,
     description: String,
     checked: Boolean,
+    statusText: String = if (checked) {
+        "연결됨"
+    } else {
+        "연결 안 됨"
+    },
     onCheckedChange: (Boolean) -> Unit
 ) {
     Surface(
@@ -253,11 +283,7 @@ private fun IntegrationSettingCard(
                             Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (checked) {
-                                "연결됨"
-                            } else {
-                                "연결 안 됨"
-                            },
+                            text = statusText,
                             fontFamily = FitMateFontFamily,
                             fontSize = 12.sp,
                             color = Gray500

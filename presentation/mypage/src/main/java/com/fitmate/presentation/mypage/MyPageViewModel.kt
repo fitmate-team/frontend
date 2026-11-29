@@ -10,6 +10,8 @@ import com.fitmate.domain.repository.GymFavoriteRepository
 import kotlinx.coroutines.Job
 import com.fitmate.domain.model.AiTrainerSettings
 import com.fitmate.domain.repository.AiTrainerSettingsRepository
+import com.fitmate.domain.repository.IntegrationSettingsRepository
+import com.fitmate.domain.repository.WatchRepository
 import kotlinx.coroutines.flow.collect
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -52,14 +54,26 @@ data class MyPageUiState(
     val aiTrainerSettings: AiTrainerSettings = AiTrainerSettings(),
     val isAiTrainerSettingsLoading: Boolean = true,
     val aiTrainerSettingsErrorMessage: String? = null,
+
+    // 기기 및 건강 데이터 연동 설정
+    val integrationSettings: IntegrationSettings = IntegrationSettings(),
+    val isIntegrationSettingsLoading: Boolean = true,
+    val integrationSettingsErrorMessage: String? = null,
+
+    // 실제 기기 연결 및 권한 상태
+    val isWatchConnected: Boolean = false,
+    val isWatchConnectionChecking: Boolean = true,
 )
+
 @HiltViewModel
 class MyPageViewModel @Inject constructor(
     private val memberRepository: MemberRepository,
     private val catalogRepository: CatalogRepository,
     private val authRepository: AuthRepository,
     private val gymFavoriteRepository: GymFavoriteRepository,
-    private val aiTrainerSettingsRepository: AiTrainerSettingsRepository
+    private val aiTrainerSettingsRepository: AiTrainerSettingsRepository,
+    private val integrationSettingsRepository: IntegrationSettingsRepository,
+    private val watchRepository: WatchRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MyPageUiState())
@@ -73,9 +87,16 @@ class MyPageViewModel @Inject constructor(
     private var aiTrainerSettingsJob: Job? = null
     private var aiTrainerSettingsMemberId: Long? = null
 
+    // 연동 설정 관찰
+    private var integrationSettingsJob: Job? = null
+    private var integrationSettingsMemberId: Long? = null
+
+    // 워치 연결 상태 관찰
+    private var watchConnectionJob: Job? = null
+
     // ========================================
-// 1. 마이페이지 및 회원 정보 조회
-// ========================================
+    // 1. 마이페이지 및 회원 정보 조회
+    // ========================================
 
     fun loadMyPage() {
         loadMember()
@@ -113,6 +134,7 @@ class MyPageViewModel @Inject constructor(
 
                     observeGymFavorites(member.id.toLong())
                     observeAiTrainerSettings(member.id.toLong())
+                    observeIntegrationSettings(member.id.toLong())
                 }
                 .onFailure { error ->
                     error.rethrowCancellation()
@@ -629,6 +651,24 @@ class MyPageViewModel @Inject constructor(
                 }
             }
 
+            // 회원 탈퇴 시 로컬 연동 설정 삭제
+            if (memberId != null) {
+                try {
+                    integrationSettingsRepository
+                        .clearSettings(memberId)
+
+                } catch (error: CancellationException) {
+                    throw error
+
+                } catch (error: Exception) {
+                    android.util.Log.e(
+                        "MyPageViewModel",
+                        "연동 설정 삭제 실패",
+                        error
+                    )
+                }
+            }
+
             authRepository.clearSession()
                 .onSuccess {
                     finishSession()
@@ -648,6 +688,8 @@ class MyPageViewModel @Inject constructor(
     }
 
     private fun finishSession() {
+
+        // 헬스장 즐겨찾기 조회 중단
         favoriteJob?.cancel()
         favoriteJob = null
         observedMemberId = null
@@ -656,6 +698,15 @@ class MyPageViewModel @Inject constructor(
         aiTrainerSettingsJob?.cancel()
         aiTrainerSettingsJob = null
         aiTrainerSettingsMemberId = null
+
+        // 연동 설정 조회 중단
+        integrationSettingsJob?.cancel()
+        integrationSettingsJob = null
+        integrationSettingsMemberId = null
+
+        // 워치 연결 상태 조회 중단
+        watchConnectionJob?.cancel()
+        watchConnectionJob = null
 
         _uiState.value = MyPageUiState(
             isSessionEnded = true
@@ -894,6 +945,193 @@ class MyPageViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 aiTrainerSettingsErrorMessage = null
+            )
+        }
+    }
+
+    // ========================================
+    // 기기 및 건강 데이터 연동 설정
+    // ========================================
+
+    private fun observeIntegrationSettings(
+        memberId: Long
+    ) {
+        if (
+            integrationSettingsMemberId == memberId &&
+            integrationSettingsJob?.isActive == true
+        ) {
+            return
+        }
+
+        integrationSettingsJob?.cancel()
+        integrationSettingsMemberId = memberId
+
+        _uiState.update {
+            it.copy(
+                integrationSettings = IntegrationSettings(),
+                isIntegrationSettingsLoading = true,
+                integrationSettingsErrorMessage = null
+            )
+        }
+
+        integrationSettingsJob = viewModelScope.launch {
+            try {
+                integrationSettingsRepository
+                    .observeSettings(memberId)
+                    .collect { settings ->
+
+                        _uiState.update {
+                            it.copy(
+                                integrationSettings = settings,
+                                isIntegrationSettingsLoading = false,
+                                integrationSettingsErrorMessage = null
+                            )
+                        }
+                    }
+
+            } catch (error: CancellationException) {
+                throw error
+
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isIntegrationSettingsLoading = false,
+                        integrationSettingsErrorMessage =
+                            "연동 설정을 불러오지 못했어요."
+                    )
+                }
+            }
+        }
+    }
+
+    // 앱 설정 화면 진입 시 호출
+    fun loadIntegrationSettings() {
+
+        if (_uiState.value.isSessionEnded) return
+
+        val memberId = _uiState.value.member
+            ?.id
+            ?.toLong()
+
+        if (memberId == null) {
+            loadMember()
+        } else {
+            observeIntegrationSettings(memberId)
+        }
+
+        observeWatchConnection()
+    }
+
+    // 실제 워치 연결 상태 관찰
+    private fun observeWatchConnection() {
+
+        if (watchConnectionJob?.isActive == true) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(isWatchConnectionChecking = true)
+        }
+
+        watchConnectionJob = viewModelScope.launch {
+            try {
+                watchRepository
+                    .observeWatchConnection()
+                    .collect { connected ->
+
+                        _uiState.update {
+                            it.copy(
+                                isWatchConnected = connected,
+                                isWatchConnectionChecking = false
+                            )
+                        }
+                    }
+
+            } catch (error: CancellationException) {
+                throw error
+
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isWatchConnected = false,
+                        isWatchConnectionChecking = false,
+                        integrationSettingsErrorMessage =
+                            "워치 연결 상태를 확인하지 못했어요."
+                    )
+                }
+            }
+        }
+    }
+
+    // 워치 연결 상태 다시 확인
+    fun refreshWatchConnection() {
+
+        watchConnectionJob?.cancel()
+        watchConnectionJob = null
+
+        observeWatchConnection()
+    }
+
+    // 앱 설정 화면 이탈 시 연결 상태 관찰 중단
+    fun stopWatchConnectionObservation() {
+
+        watchConnectionJob?.cancel()
+        watchConnectionJob = null
+    }
+
+    // Galaxy Watch 연동 ON / OFF
+    fun setWatchEnabled(enabled: Boolean) {
+
+        val state = _uiState.value
+
+        val memberId = state.member
+            ?.id
+            ?.toLong()
+            ?: return
+
+        if (
+            state.isSessionEnded ||
+            state.isIntegrationSettingsLoading ||
+            state.isSaving
+        ) {
+            return
+        }
+
+        executeSave(
+            fallbackMessage = "워치 연동 설정을 저장하지 못했어요.",
+            action = {
+                integrationSettingsRepository
+                    .setWatchEnabled(
+                        memberId = memberId,
+                        enabled = enabled
+                    )
+
+                Result.success(Unit)
+            },
+            onSuccess = {
+                if (enabled) {
+                    refreshWatchConnection()
+                }
+            }
+        )
+    }
+
+    // 연동 설정 조회 재시도
+    fun reloadIntegrationSettings() {
+
+        integrationSettingsJob?.cancel()
+        integrationSettingsJob = null
+
+        loadIntegrationSettings()
+        refreshWatchConnection()
+    }
+
+    // 연동 설정 오류 초기화
+    fun clearIntegrationSettingsError() {
+
+        _uiState.update {
+            it.copy(
+                integrationSettingsErrorMessage = null
             )
         }
     }
