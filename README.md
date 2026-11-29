@@ -129,34 +129,11 @@ FitMate는 기능 확장과 유지보수를 고려하여 Clean Architecture와 M
 
 UI, 비즈니스 로직, 데이터 처리의 책임을 분리하고, 각 계층이 독립적으로 변경될 수 있도록 구성했습니다.
 
-```mermaid
-flowchart TD
-    A["App"] --> P["Presentation"]
-    A --> D["Data"]
-    P --> B["Domain"]
-    D --> B
-    D --> S["FitMate Backend API"]
-
-    subgraph Presentation
-        P
-        P --> UI["Compose UI"]
-        P --> VM["ViewModel"]
-        P --> DS["Design System"]
-    end
-
-    subgraph Domain
-        B
-        B --> M["Domain Model"]
-        B --> R["Repository Interface"]
-    end
-
-    subgraph Data
-        D
-        D --> RI["Repository Implementation"]
-        D --> API["Remote Data Source"]
-        D --> DTO["DTO / Mapper"]
-    end
-```
+<p align="center">
+  <img src="images/frontend-architecture.svg"
+       alt="FitMate Frontend Architecture"
+       width="100%" />
+</p>
 
 ### 모듈 구성
 
@@ -221,23 +198,11 @@ Repository와 ViewModel 등에서 필요한 의존성을 직접 생성하지 않
 
 ### 데이터 처리 및 API 연동
 
-```mermaid
-sequenceDiagram
-    participant UI as Compose UI
-    participant VM as ViewModel
-    participant R as Repository
-    participant API as Retrofit API
-    participant S as Backend Server
-
-    UI->>VM: 사용자 이벤트 전달
-    VM->>R: 데이터 조회 및 수정 요청
-    R->>API: API 호출
-    API->>S: HTTP Request
-    S-->>API: HTTP Response
-    API-->>R: 응답 데이터 전달
-    R-->>VM: Domain Model 반환
-    VM-->>UI: UI State 갱신
-```
+<p align="center">
+  <img src="images/frontend-data-flow.svg"
+       alt="FitMate Data Flow & API Integration"
+       width="100%" />
+</p>
 
 사용자의 입력과 이벤트는 ViewModel을 통해 처리합니다.
 
@@ -253,31 +218,11 @@ FitMate는 Navigation Compose를 사용하여 화면 간 이동을 관리합니�
 
 하단 Navigation은 사용자가 주요 기능에 쉽게 접근할 수 있도록 다섯 개의 탭으로 구성했습니다.
 
-```mermaid
-flowchart TD
-    A["FitMate"] --> B["홈"]
-    A --> C["운동"]
-    A --> D["루틴"]
-    A --> E["기록"]
-    A --> F["마이페이지"]
-
-    B --> B1["오늘의 운동 확인"]
-
-    C --> C1["운동 가이드"]
-    C --> C2["운동 수행"]
-    C --> C3["운동 결과"]
-
-    D --> D1["주간 루틴"]
-    D --> D2["AI 루틴 생성"]
-    D --> D3["루틴 수정 및 재생성"]
-
-    E --> E1["운동 기록"]
-    E --> E2["성장 분석"]
-
-    F --> F1["운동 프로필"]
-    F --> F2["내 운동 환경"]
-    F --> F3["앱 설정"]
-```
+<p align="center">
+  <img src="images/frontend-navigation.svg"
+       alt="FitMate Screen Composition & Navigation"
+       width="100%" />
+</p>
 
 화면 이동 시 중복된 화면이 쌓이지 않도록 Back Stack을 관리하고, 주요 탭의 화면 상태를 유지할 수 있도록 구성했습니다.
 
