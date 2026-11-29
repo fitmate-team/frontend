@@ -7,7 +7,8 @@ import androidx.compose.runtime.Composable
 private val FitMateColorScheme = lightColorScheme(
     primary = BgBrand,
     onPrimary = TextOnBrand,
-    background = BgPrimary,
+    // 앱 기본 배경 (상태 표시줄 / 하단 제스처 영역 포함)은 흰색
+    background = White,
     onBackground = TextPrimary,
     surface = White,
     onSurface = TextPrimary,

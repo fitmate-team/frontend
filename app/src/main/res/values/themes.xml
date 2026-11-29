@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.FitMate" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.FitMate" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- 앱이 그려지기 전(시작 직후)에도 흰 배경 -->
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
 </resources>
