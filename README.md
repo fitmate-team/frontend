@@ -62,6 +62,24 @@
        width="500" />
 </p>
 
+**스마트워치 연동 (Wear OS)**
+
+스마트워치를 통해 오늘의 운동을 확인하고, 휴대폰을
+직접 조작하지 않아도 운동을 진행할 수 있습니다.
+운동 중 중량과 반복 횟수, 세트 진행 상황 및 휴식 시간을
+확인하며, 운동 완료 후 휴대폰과 기록을 동기화합니다.
+
+<p align="center">
+  <img src="images/FE_11_Watch_Start.png" width="23%" />
+  <img src="images/FE_13_Watch_Exercise.png" width="23%" />
+  <img src="images/FE_12_Watch_Rest.png" width="23%" />
+  <img src="images/FE_14_Watch_Complete.png" width="23%" />
+</p>
+
+<p align="center">
+  운동 시작 → 운동 수행 → 세트 간 휴식 → 운동 완료
+</p>
+
 ### 4. 기록과 성장 확인하기
 
 날짜별 운동 결과와 월별 운동 횟수, 운동 시간을 조회할 수 있습니다. 신체 지표와 운동별 중량 변화, 출석률을 확인하며 자신의 운동 과정을 점검합니다.
