@@ -26,7 +26,7 @@ fun WatchExerciseScreen(
     setIndex: Int,
     onComplete: () -> Unit = {}
 ) {
-    val set = exercise.sets[setIndex]
+    val display = exercise.sets[setIndex].display()
 
     WatchScreen {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -38,21 +38,21 @@ fun WatchExerciseScreen(
             )
             Row {
                 Text(
-                    text = "${set.weightKg}",
+                    text = display.value,
                     style = watchTextStyle(56.sp, 56.sp, FontWeight.Bold),
                     color = White,
                     modifier = Modifier.alignByBaseline()
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "kg",
+                    text = display.unit,
                     style = watchTextStyle(18.sp, 27.sp),
                     color = White,
                     modifier = Modifier.alignByBaseline()
                 )
             }
             Text(
-                text = "${set.reps} REPS",
+                text = display.caption,
                 style = watchTextStyle(14.sp, 21.sp),
                 color = White,
                 modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
@@ -67,7 +67,7 @@ fun WatchExerciseScreen(
             WatchCircleButton(text = "완료", onClick = onComplete, size = 68.dp)
             if (exercise.previous != null) {
                 Text(
-                    text = "이전 ${exercise.previous.weightKg}kg × ${exercise.previous.reps}",
+                    text = "이전 ${exercise.previous.summary()}",
                     style = watchTextStyle(12.sp, 13.5.sp),
                     color = White,
                     modifier = Modifier.padding(top = 8.dp)

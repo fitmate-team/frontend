@@ -86,6 +86,7 @@ fun WeeklyPlanDayCard(
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = fitMateTextStyle(15.sp, 22.5.sp, FontWeight.Bold), color = TextPrimary)
+            Spacer(modifier = Modifier.height(Spacing1))
             Text(text = exercises, style = fitMateTextStyle(12.sp, 18.sp), color = TextSecondary)
             when (footer) {
                 is WeeklyPlanFooter.Duration -> Row(

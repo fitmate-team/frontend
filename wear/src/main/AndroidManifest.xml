@@ -3,7 +3,14 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- 운동 중 심박수 측정 (Health Services). Wear OS 6(API 36)부터는 READ_HEART_RATE -->
+    <uses-permission
+        android:name="android.permission.BODY_SENSORS"
+        android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+
     <application
+        android:name=".WatchApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -11,7 +18,7 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-        <!-- ?대???FitMate ?깃낵 ?④퍡 ?곕뒗 ?뚯튂 ??-->
+        <!-- 휴대폰 FitMate 앱과 함께 쓰는 워치 앱 -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -19,6 +26,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
@@ -27,6 +35,34 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 휴대폰이 보낸 오늘 운동 / 운동 기록 수신 확인을 받는다 (앱이 꺼져 있어도 동작) -->
+        <service
+            android:name=".sync.WatchDataListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/fitmate/today-workout"
+                    android:scheme="wear" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/fitmate/session-ack/"
+                    android:scheme="wear" />
+            </intent-filter>
+            <!-- 휴대폰 홈의 "워치로 오늘 운동 시작하기" -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/fitmate/open-workout"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

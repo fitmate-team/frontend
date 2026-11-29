@@ -188,7 +188,11 @@ fun WatchProgressDots(
 // 값 + 라벨 통계 (운동 끝 화면의 52분 / 시간)
 @Composable
 fun WatchStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
         Text(text = value, style = watchTextStyle(15.sp, 22.5.sp, FontWeight.Medium), color = White)
         Text(text = label, style = watchTextStyle(13.sp, 16.5.sp), color = White)
     }

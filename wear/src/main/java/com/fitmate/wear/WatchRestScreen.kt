@@ -63,7 +63,7 @@ fun WatchRestScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "${nextSet.weightKg}kg × ${nextSet.reps}",
+                    text = nextSet.summary(),
                     style = watchTextStyle(14.sp, 19.5.sp, FontWeight.Medium),
                     color = White
                 )
@@ -71,7 +71,7 @@ fun WatchRestScreen(
                     text = "SET $nextSetNumber / $setCount",
                     style = watchTextStyle(12.sp, 15.sp),
                     color = White,
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
