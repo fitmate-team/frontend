@@ -15,6 +15,10 @@ import com.fitmate.domain.model.WorkoutExercise
 import com.fitmate.domain.model.WorkoutLocationValidation
 import com.fitmate.domain.repository.RoutineRepository
 import com.fitmate.domain.repository.WorkoutRepository
+import com.fitmate.domain.repository.MemberRepository
+import com.fitmate.domain.model.MemberWorkoutEnvironment
+import com.fitmate.domain.model.ExerciseLocation
+import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -53,13 +57,15 @@ data class WorkoutUiState(
     val exerciseSaveErrorMessage: String? = null,
     val isRestDay: Boolean = false,
     val hasNoWeeklyRoutine: Boolean = false,
+    val memberEnvironments: List<MemberWorkoutEnvironment> = emptyList(),
 
 )
 
 @HiltViewModel
 class WorkoutViewModel @Inject constructor(
     private val workoutRepository: WorkoutRepository,
-    private val routineRepository: RoutineRepository
+    private val routineRepository: RoutineRepository,
+    private val memberRepository: MemberRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WorkoutUiState())
@@ -168,23 +174,50 @@ class WorkoutViewModel @Inject constructor(
     }
 
     fun loadWorkoutEnvironments() {
+        if (_uiState.value.isLocationLoading) return
+
+        _uiState.value = _uiState.value.copy(
+            isLocationLoading = true,
+            locationErrorMessage = null
+        )
+
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLocationLoading = true, locationErrorMessage = null
-            )
-            workoutRepository.getWorkoutEnvironments()
-                .onSuccess { environments ->
-                    _uiState.value = _uiState.value.copy(
-                        isLocationLoading = false, environments = environments
-                    )
-                }
-                .onFailure { error ->
-                    _uiState.value = _uiState.value.copy(
-                        isLocationLoading = false,
-                        locationErrorMessage = error.message ?: "운동 장소를 불러오지 못했어요."
-                    )
-                }
+            try {
+                val environments = workoutRepository
+                    .getWorkoutEnvironments()
+                    .getOrThrow()
+
+                val memberEnvironments = memberRepository
+                    .getWorkoutEnvironments()
+                    .getOrThrow()
+
+                _uiState.value = _uiState.value.copy(
+                    isLocationLoading = false,
+                    environments = environments,
+                    memberEnvironments = memberEnvironments.environments,
+                    locationErrorMessage = null
+                )
+
+            } catch (error: CancellationException) {
+                throw error
+
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLocationLoading = false,
+                    locationErrorMessage = error.message
+                        ?: "운동 환경을 불러오지 못했어요."
+                )
+            }
         }
+    }
+
+    fun hasRegisteredEquipment(
+        environmentId: Long
+    ): Boolean {
+        return _uiState.value.memberEnvironments
+            .firstOrNull { it.id == environmentId }
+            ?.equipmentCodes
+            ?.isNotEmpty() == true
     }
 
     fun validateWorkoutLocation(workoutEnvironmentId: Long) {
