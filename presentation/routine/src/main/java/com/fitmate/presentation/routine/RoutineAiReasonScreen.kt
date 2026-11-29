@@ -243,7 +243,7 @@ private fun ReferenceInfoCard(info: ReferenceInfo, modifier: Modifier = Modifier
             .padding(horizontal = 14.dp, vertical = Spacing3)
     ) {
         Row(
-            modifier = Modifier.padding(bottom = 2.dp),
+            modifier = Modifier.padding(bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(imageVector = info.icon(), contentDescription = null, tint = Blue500, modifier = Modifier.size(18.dp))
@@ -267,7 +267,7 @@ private fun CompositionReasonCard(reason: CompositionReason) {
             .padding(start = 15.3.dp, top = 13.3.dp, end = 15.3.dp, bottom = 15.dp)
     ) {
         Text(text = reason.title, style = fitMateTextStyle(13.sp, 16.5.sp, FontWeight.Bold), color = Gray700)
-        Spacer(modifier = Modifier.height(6.5.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         // 디자인은 GamtanRoad Thin. 기본 폰트로 대체하는 동안은 Light로 가독성을 맞춘다
         Text(text = reason.detail, style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Light), color = TextPrimary)
     }
@@ -317,6 +317,7 @@ private fun DayReasonItem(
                     style = fitMateTextStyle(14.sp, 21.sp, if (expanded) FontWeight.Bold else FontWeight.Normal),
                     color = if (expanded) Blue700 else TextPrimary
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(text = reason.focus, style = fitMateTextStyle(12.sp, 18.sp), color = TextSecondary)
             }
             Spacer(modifier = Modifier.width(Spacing3))

@@ -123,7 +123,7 @@ fun HomeScreen(
     onStartWorkout: () -> Unit = {},
     onCompletedWorkoutClick: () -> Unit = {},
     onAddWorkout: () -> Unit = {},
-    onNavigateToWatchSync: () -> Unit = {}
+    onStartOnWatch: () -> Unit = {}
 ) {
     val hasPlannedWorkout = state.today is TodayWorkout.Planned
 
@@ -184,7 +184,7 @@ fun HomeScreen(
                         )
                         if (!today.completed) {
                             Spacer(modifier = Modifier.height(Spacing6))
-                            WatchConnectCard(onClick = onNavigateToWatchSync)
+                            WatchConnectCard(onClick = onStartOnWatch)
                         }
                     }
 

@@ -31,6 +31,7 @@ import com.fitmate.presentation.designsystem.theme.MinTouchTarget
 import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.BorderDefault
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
+import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.TextPrimary
@@ -63,7 +64,10 @@ fun SettingChangeItem(
                 tint = Blue500,
                 modifier = Modifier.size(18.dp)
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing1)
+            ) {
                 Text(
                     text = label,
                     style = fitMateTextStyle(11.sp, 16.5.sp),

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,10 +31,12 @@ import com.fitmate.wear.component.WatchStat
 import com.fitmate.wear.component.watchTextStyle
 
 // 워치 - 운동 끝
+// synced: 휴대폰으로 결과 전송이 끝났을 때만 동기화 칩을 보여준다 (동기화 연동 전에는 항상 false)
 @Composable
 fun WatchFinishScreen(
     elapsedMinutes: Int,
     totalSets: Int,
+    synced: Boolean = false,
     onConfirm: () -> Unit = {}
 ) {
     WatchScreen {
@@ -61,13 +65,17 @@ fun WatchFinishScreen(
                 WatchStat(value = "${elapsedMinutes}분", label = "시간")
                 WatchStat(value = "${totalSets}세트", label = "세트")
             }
-            WatchOutlinedChip(
-                text = "휴대폰과 동기화 완료",
-                horizontalPadding = 10.dp,
-                borderWidth = 1.301.dp,
-                textStyle = watchTextStyle(12.sp, 13.5.sp),
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
-            )
+            if (synced) {
+                WatchOutlinedChip(
+                    text = "휴대폰과 동기화 완료",
+                    horizontalPadding = 10.dp,
+                    borderWidth = 1.301.dp,
+                    textStyle = watchTextStyle(12.sp, 13.5.sp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+                )
+            } else {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
             WatchPillButton(
                 text = "확인",
                 onClick = onConfirm,
@@ -81,5 +89,11 @@ fun WatchFinishScreen(
 @Preview(widthDp = 304, heightDp = 304)
 @Composable
 private fun WatchFinishScreenPreview() {
+    WatchFinishScreen(elapsedMinutes = 52, totalSets = 16, synced = true)
+}
+
+@Preview(widthDp = 304, heightDp = 304)
+@Composable
+private fun WatchFinishScreenNotSyncedPreview() {
     WatchFinishScreen(elapsedMinutes = 52, totalSets = 16)
 }

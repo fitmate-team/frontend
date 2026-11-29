@@ -1,22 +1,35 @@
 package com.fitmate.wear
 
-data class WatchSet(val weightKg: Int, val reps: Int)
+import com.fitmate.wearprotocol.DEFAULT_HEART_RATE_LIMIT_BPM
+
+// 세트 목표. 무게 운동은 weightKg + reps, 맨몸은 reps, 시간 운동은 durationSeconds
+data class WatchSet(
+    val weightKg: Int? = null,
+    val reps: Int? = null,
+    val durationSeconds: Int? = null
+)
 
 data class WatchExercise(
     val name: String,
     val sets: List<WatchSet>,
-    val previous: WatchSet?
+    val previous: WatchSet?,
+    val routineExerciseId: Long = 0,
+    // null이면 운동 전체 휴식 시간
+    val restSeconds: Int? = null
 )
 
 data class WatchWorkout(
     val title: String,
     val exercises: List<WatchExercise>,
-    val restSeconds: Int
+    val restSeconds: Int,
+    val dailyRoutineId: Long = 0,
+    val workoutDate: String = "",
+    val heartRateLimitBpm: Int = DEFAULT_HEART_RATE_LIMIT_BPM
 ) {
     val totalSets: Int get() = exercises.sumOf { it.sets.size }
 }
 
-// 휴대폰 동기화 전까지 사용하는 예시 데이터
+// 미리보기용 예시 데이터
 val SampleWatchWorkout = WatchWorkout(
     title = "상체 PUSH",
     exercises = listOf(
@@ -28,6 +41,23 @@ val SampleWatchWorkout = WatchWorkout(
     ),
     restSeconds = 90
 )
+
+// 운동 중 화면의 큰 숫자 / 단위 / 아래 문구
+data class WatchSetDisplay(val value: String, val unit: String, val caption: String)
+
+fun WatchSet.display(): WatchSetDisplay = when {
+    weightKg != null -> WatchSetDisplay("$weightKg", "kg", reps?.let { "$it REPS" }.orEmpty())
+    reps != null -> WatchSetDisplay("$reps", "회", "맨몸")
+    durationSeconds != null && durationSeconds % 60 == 0 -> WatchSetDisplay("${durationSeconds / 60}", "분", "시간 운동")
+    durationSeconds != null -> WatchSetDisplay("$durationSeconds", "초", "시간 운동")
+    else -> WatchSetDisplay("-", "", "")
+}
+
+// 휴식 화면의 다음 세트 요약: "40kg × 8" / "12회" / "5분"
+fun WatchSet.summary(): String {
+    val display = display()
+    return if (weightKg != null && reps != null) "${weightKg}kg × $reps" else "${display.value}${display.unit}"
+}
 
 // 운동 진행 위치 (몇 번째 종목의 몇 번째 세트)
 data class WatchProgress(val exerciseIndex: Int, val setIndex: Int)

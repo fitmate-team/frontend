@@ -61,6 +61,14 @@ dependencies {
     // 토큰 저장
     implementation(libs.androidx.datastore.preferences)
 
+    // 워치 연동: 오늘 운동 전달 / 워치 운동 기록 수신 후 로컬 DB 저장
+    implementation(project(":wearprotocol"))
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    add("ksp", libs.androidx.room.compiler)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)

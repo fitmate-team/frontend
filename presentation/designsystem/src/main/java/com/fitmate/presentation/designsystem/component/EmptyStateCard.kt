@@ -71,8 +71,8 @@ fun EmptyStateCard(
                     style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold),
                     color = TextPrimary
                 )
-                // 버튼이 붙는 카드는 설명이 여러 줄이라 제목과 4dp 띄운다
-                if (action != null) Spacer(modifier = Modifier.height(4.dp))
+                // 제목과 설명 사이 4dp
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = description,
                     style = fitMateTextStyle(12.sp, 18.sp),

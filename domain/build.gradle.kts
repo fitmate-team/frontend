@@ -13,5 +13,6 @@ kotlin {
 }
 
 dependencies {
+    // 워치 기록을 Flow로 관찰
     api(libs.kotlinx.coroutines.core)
 }

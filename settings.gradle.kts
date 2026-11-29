@@ -22,6 +22,7 @@ dependencyResolutionManagement {
 rootProject.name = "FitMate"
 include(":app")
 include(":wear")
+include(":wearprotocol")
 include(":domain")
 include(":data")
 include(":presentation:designsystem")
