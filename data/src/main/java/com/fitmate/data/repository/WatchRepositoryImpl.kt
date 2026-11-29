@@ -12,6 +12,7 @@ import com.fitmate.domain.model.WatchHeartRate
 import com.fitmate.domain.model.WatchOpenResult
 import com.fitmate.domain.model.WatchSession
 import com.fitmate.domain.repository.WatchRepository
+import com.fitmate.data.wear.WatchIntegrationManager
 import com.fitmate.wearprotocol.WatchSessionPayload
 import com.fitmate.wearprotocol.WatchSessionStatus
 import com.fitmate.wearprotocol.WearPaths
@@ -19,18 +20,96 @@ import com.google.android.gms.wearable.Wearable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.google.android.gms.wearable.CapabilityClient
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 private const val TAG = "FitMateWatchSync"
+private const val WATCH_CAPABILITY = "fitmate_watch"
 
 class WatchRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: WatchLocalDao,
-    private val uploader: WatchServerUploader
+    private val uploader: WatchServerUploader,
+    private val watchIntegrationManager: WatchIntegrationManager
 ) : WatchRepository {
+
+    // 현재 FitMate 워치 앱 연결 상태 확인
+    override suspend fun isWatchConnected(): Boolean =
+        try {
+            val capability = Wearable
+                .getCapabilityClient(context)
+                .getCapability(
+                    WATCH_CAPABILITY,
+                    CapabilityClient.FILTER_REACHABLE
+                )
+                .await()
+
+            capability.nodes.any { it.isNearby }
+
+        } catch (e: CancellationException) {
+            throw e
+
+        } catch (e: Exception) {
+            Log.w(TAG, "워치 연결 상태 확인 실패", e)
+            false
+        }
+
+    // FitMate 워치 앱 연결 상태 변경 감지
+    override fun observeWatchConnection(): Flow<Boolean> =
+        callbackFlow {
+
+            val capabilityClient =
+                Wearable.getCapabilityClient(context)
+
+            val listener =
+                CapabilityClient.OnCapabilityChangedListener { info ->
+
+                    val connected =
+                        info.nodes.any { it.isNearby }
+
+                    trySend(connected)
+                }
+
+            val registration = launch {
+                try {
+                    capabilityClient.addListener(
+                        listener,
+                        WATCH_CAPABILITY
+                    ).await()
+
+                    trySend(isWatchConnected())
+
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+                    Log.w(
+                        TAG,
+                        "워치 연결 상태 감지 실패",
+                        e
+                    )
+
+                    trySend(false)
+                }
+            }
+
+            awaitClose {
+                registration.cancel()
+
+                capabilityClient.removeListener(
+                    listener,
+                    WATCH_CAPABILITY
+                )
+            }
+
+        }.distinctUntilChanged()
 
     override suspend fun uploadPendingSessions() = uploader.syncPending()
 
@@ -38,30 +117,71 @@ class WatchRepositoryImpl @Inject constructor(
     // (RemoteActivityHelper는 휴대폰에 예전 Wear OS 앱이 있어야 동작해서, 새 컴패니언 / Galaxy Wearable에서는 전달되지 않는다)
     override suspend fun openWorkoutOnWatch(): WatchOpenResult =
         try {
-            // 블루투스로 바로 붙은 워치만 (클라우드 경유 노드 제외)
-            val allNodes = Wearable.getNodeClient(context).connectedNodes.await()
-            Log.d(TAG, "연결된 기기: ${allNodes.map { "${it.displayName}(nearby=${it.isNearby})" }}")
-            val nodes = allNodes.filter { it.isNearby }
-            if (nodes.isEmpty()) {
-                WatchOpenResult.NO_WATCH
+            if (!watchIntegrationManager.isEnabled()) {
+                WatchOpenResult.DISABLED
             } else {
-                val messageClient = Wearable.getMessageClient(context)
-                val opened = nodes.count { node ->
-                    try {
-                        messageClient.sendMessage(node.id, WearPaths.OPEN_WORKOUT, ByteArray(0)).await()
-                        Log.d(TAG, "워치(${node.displayName})에 운동 화면 열기 요청")
-                        true
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(TAG, "워치(${node.displayName}) 앱 열기 실패", e)
-                        false
+
+                val capability = Wearable
+                    .getCapabilityClient(context)
+                    .getCapability(
+                        WATCH_CAPABILITY,
+                        CapabilityClient.FILTER_REACHABLE
+                    )
+                    .await()
+
+                val nodes = capability.nodes.filter {
+                    it.isNearby
+                }
+
+                Log.d(
+                    TAG,
+                    "연결된 워치: ${nodes.map { it.displayName }}"
+                )
+
+                if (nodes.isEmpty()) {
+                    WatchOpenResult.NO_WATCH
+                } else {
+                    val messageClient = Wearable.getMessageClient(context)
+
+                    val opened = nodes.count { node ->
+                        try {
+                            messageClient.sendMessage(
+                                node.id,
+                                WearPaths.OPEN_WORKOUT,
+                                ByteArray(0)
+                            ).await()
+
+                            Log.d(
+                                TAG,
+                                "워치(${node.displayName})에 운동 화면 열기 요청"
+                            )
+
+                            true
+
+                        } catch (e: CancellationException) {
+                            throw e
+
+                        } catch (e: Exception) {
+                            Log.w(
+                                TAG,
+                                "워치(${node.displayName}) 앱 열기 실패",
+                                e
+                            )
+                            false
+                        }
+                    }
+
+                    if (opened > 0) {
+                        WatchOpenResult.OPENED
+                    } else {
+                        WatchOpenResult.FAILED
                     }
                 }
-                if (opened > 0) WatchOpenResult.OPENED else WatchOpenResult.FAILED
             }
+
         } catch (e: CancellationException) {
             throw e
+
         } catch (e: Exception) {
             Log.w(TAG, "워치 앱 열기 실패", e)
             WatchOpenResult.FAILED
