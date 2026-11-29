@@ -1,7 +1,7 @@
-
 package com.fitmate.presentation.mypage
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,14 +15,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitmate.domain.model.MemberInfo
 import com.fitmate.presentation.designsystem.R
+import com.fitmate.presentation.designsystem.component.FitMateSkeleton
 import com.fitmate.presentation.designsystem.theme.*
 
 // ========================================
@@ -59,7 +64,11 @@ private val myPageMenus = listOf(
 
 @Composable
 fun MyPageScreen(
-    onOpenMenu: (String) -> Unit = {}
+    onOpenMenu: (String) -> Unit = {},
+    member: MemberInfo? = null,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRetry: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -72,17 +81,28 @@ fun MyPageScreen(
         // 상단 파란 배경 + 프로필 카드
         // ========================================
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(230.dp)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth()
         ) {
+            // 화면 너비에 따른 배경 높이
+            val backgroundHeight = maxWidth * 0.48f
 
-            // 파란 배경
+            // 작은 화면에서도 카드 내부 공간 확보
+            val cardHorizontalPadding =
+                if (maxWidth < 360.dp) {
+                    24.dp
+                } else {
+                    37.dp
+                }
+
+            // ========================================
+            // 파란색 배경
+            // ========================================
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(178.dp)
+                    .height(backgroundHeight)
                     .clip(
                         RoundedCornerShape(
                             topStart = 0.dp,
@@ -93,23 +113,34 @@ fun MyPageScreen(
                     )
                     .background(Blue500)
             ) {
+
                 // 배경 장식용 원형 곡선
-                // 피그마 상단 곡선과 유사한 느낌
-                androidx.compose.foundation.Canvas(
+                Canvas(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.65f),
-                        radius = 150.dp.toPx(),
-                        center = androidx.compose.ui.geometry.Offset(
+                        color = Color.White.copy(
+                            alpha = 0.65f
+                        ),
+                        radius = size.width * 0.38f,
+                        center = Offset(
                             x = size.width * 0.77f,
                             y = size.height * 0.46f
                         ),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        style = Stroke(
                             width = 1.dp.toPx()
                         )
                     )
                 }
+            }
+
+            // ========================================
+            // 마이페이지 제목 + 프로필 카드
+            // ========================================
+
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
 
                 Text(
                     text = "마이페이지",
@@ -122,75 +153,192 @@ fun MyPageScreen(
                     fontSize = 20.sp,
                     color = White
                 )
-            }
 
-            // 프로필 정보 카드
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 37.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = White,
-                border = BorderStroke(
-                    1.dp,
-                    BorderDefault
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(
-                        horizontal = 24.dp,
-                        vertical = 24.dp
+                // 제목과 흰색 프로필 카드 사이 간격
+                Spacer(Modifier.height(86.dp))
+
+                // ========================================
+                // 프로필 정보 카드
+                // ========================================
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = cardHorizontalPadding
+                        ),
+                    shape = RoundedCornerShape(20.dp),
+                    color = White,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = BorderDefault
                     )
                 ) {
 
-                    // 닉네임 + 운동 수준
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(
+                            horizontal = 24.dp,
+                            vertical = 24.dp
+                        )
                     ) {
-                        Text(
-                            text = "fitmate0901",
-                            fontFamily = FitMateNumberFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 20.sp,
-                            color = Blue700
-                        )
 
-                        Spacer(Modifier.width(10.dp))
+                        when {
 
-                        Text(
-                            text = "중급 · 주 4회",
-                            fontFamily = FitMateFontFamily,
-                            fontSize = 12.sp,
-                            color = Gray500
-                        )
-                    }
+                            // ========================================
+                            // 회원 정보 로딩
+                            // ========================================
 
-                    Spacer(Modifier.height(27.dp))
+                            isLoading && member == null -> {
 
-                    // 목표 / 운동 방식 / 운동 장소
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement =
-                            Arrangement.SpaceBetween
-                    ) {
-                        ProfileInfoItem(
-                            value = "체지방 감량",
-                            label = "목표",
-                            modifier = Modifier.weight(1f)
-                        )
+                                FitMateSkeleton(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.7f)
+                                        .height(24.dp)
+                                )
 
-                        ProfileInfoItem(
-                            value = "균형형",
-                            label = "운동 방식",
-                            modifier = Modifier.weight(1f)
-                        )
+                                Spacer(
+                                    Modifier.height(27.dp)
+                                )
 
-                        ProfileInfoItem(
-                            value = "Fit Gym",
-                            label = "운동 장소",
-                            modifier = Modifier.weight(1f)
-                        )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth(),
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(12.dp)
+                                ) {
+                                    repeat(3) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f),
+                                            horizontalAlignment =
+                                                Alignment.CenterHorizontally
+                                        ) {
+
+                                            FitMateSkeleton(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(20.dp)
+                                            )
+
+                                            Spacer(
+                                                Modifier.height(6.dp)
+                                            )
+
+                                            FitMateSkeleton(
+                                                modifier = Modifier
+                                                    .width(44.dp)
+                                                    .height(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ========================================
+                            // 회원 정보 조회 실패
+                            // ========================================
+
+                            errorMessage != null &&
+                                    member == null -> {
+
+                                SettingsErrorContent(
+                                    message = errorMessage,
+                                    onRetry = onRetry
+                                )
+                            }
+
+                            // ========================================
+                            // 회원 정보 조회 성공
+                            // ========================================
+
+                            member != null -> {
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth(),
+                                    verticalAlignment =
+                                        Alignment.CenterVertically
+                                ) {
+
+                                    Text(
+                                        text = member.loginId,
+                                        modifier = Modifier.weight(
+                                            weight = 1f,
+                                            fill = false
+                                        ),
+                                        fontFamily =
+                                            FitMateNumberFontFamily,
+                                        fontWeight =
+                                            FontWeight.Normal,
+                                        fontSize = 20.sp,
+                                        color = Blue700,
+                                        maxLines = 1,
+                                        overflow =
+                                            TextOverflow.Ellipsis
+                                    )
+
+                                    Spacer(
+                                        Modifier.width(10.dp)
+                                    )
+
+                                    Text(
+                                        text = "${member.exerciseLevel.toUiLabel()} · 주 ${member.weeklyFrequency}회",
+                                        fontFamily =
+                                            FitMateFontFamily,
+                                        fontSize = 12.sp,
+                                        color = Gray500
+                                    )
+                                }
+
+                                // 아이디와 운동 정보 사이 간격
+                                Spacer(
+                                    Modifier.height(27.dp)
+                                )
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth(),
+                                    horizontalArrangement =
+                                        Arrangement.SpaceBetween
+                                ) {
+
+                                    ProfileInfoItem(
+                                        value = member.primaryGoal
+                                            .toUiLabel(),
+                                        label = "목표",
+                                        modifier = Modifier
+                                            .weight(1f)
+                                    )
+
+                                    ProfileInfoItem(
+                                        value = member.goalStrategy
+                                            .toUiLabel(),
+                                        label = "운동 방식",
+                                        modifier = Modifier
+                                            .weight(1f)
+                                    )
+
+                                    ProfileInfoItem(
+                                        value = member.exerciseLocation
+                                            .toUiLabel(),
+                                        label = "운동 장소",
+                                        modifier = Modifier
+                                            .weight(1f)
+                                    )
+                                }
+                            }
+
+                            // ========================================
+                            // 회원 정보 없음
+                            // ========================================
+
+                            else -> {
+                                SettingsErrorContent(
+                                    message = "회원 정보가 없어요.",
+                                    onRetry = onRetry
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -227,8 +375,10 @@ fun MyPageScreen(
                     color = BorderDefault
                 )
             ) {
-                Column() {
+
+                Column {
                     myPageMenus.forEach { menu ->
+
                         MyPageMenuItem(
                             menu = menu,
                             onClick = {
@@ -258,13 +408,15 @@ private fun ProfileInfoItem(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
         Text(
             text = value,
             fontFamily = FitMateFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             color = Gray900,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
 
@@ -308,6 +460,7 @@ private fun MyPageMenuItem(
                 .background(Gray50),
             contentAlignment = Alignment.Center
         ) {
+
             Icon(
                 painter = painterResource(
                     id = menu.iconRes
@@ -339,6 +492,9 @@ private fun MyPageMenuItem(
     }
 }
 
+// ========================================
+// 5. Preview
+// ========================================
 
 @Preview(
     showBackground = true,
@@ -349,5 +505,35 @@ private fun MyPageMenuItem(
 private fun MyPageScreenPreview() {
     FitMateTheme {
         MyPageScreen()
+    }
+}
+
+@Preview(
+    showBackground = true,
+    widthDp = 320,
+    heightDp = 640,
+    name = "FitMate 마이페이지 - 작은 화면"
+)
+@Composable
+private fun MyPageSmallScreenPreview() {
+    FitMateTheme {
+        MyPageScreen(
+            isLoading = true
+        )
+    }
+}
+
+@Preview(
+    showBackground = true,
+    widthDp = 430,
+    heightDp = 932,
+    name = "FitMate 마이페이지 - 큰 화면"
+)
+@Composable
+private fun MyPageLargeScreenPreview() {
+    FitMateTheme {
+        MyPageScreen(
+            isLoading = true
+        )
     }
 }

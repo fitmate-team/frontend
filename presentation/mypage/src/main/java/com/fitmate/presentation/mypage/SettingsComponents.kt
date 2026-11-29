@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.fitmate.presentation.designsystem.component.FitMateSkeleton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -133,5 +134,74 @@ internal fun FitMateSmallSwitch(
                     }
                 )
         )
+    }
+}
+
+
+@Composable
+internal fun SettingsLoadingContent(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        FitMateSkeleton(
+            modifier = Modifier
+                .width(100.dp)
+                .height(18.dp)
+        )
+
+        repeat(4) {
+            FitMateSkeleton(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(72.dp),
+                shape = RoundedCornerShape(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SettingsErrorContent(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = message,
+            fontFamily = FitMateFontFamily,
+            fontSize = 14.sp,
+            color = Gray500
+        )
+
+        Surface(
+            onClick = onRetry,
+            shape = RoundedCornerShape(10.dp),
+            color = White,
+            border = BorderStroke(1.dp, Blue600)
+        ) {
+            Text(
+                text = "다시 시도",
+                modifier = Modifier.padding(
+                    horizontal = 20.dp,
+                    vertical = 10.dp
+                ),
+                fontFamily = FitMateFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = Blue600
+            )
+        }
     }
 }
