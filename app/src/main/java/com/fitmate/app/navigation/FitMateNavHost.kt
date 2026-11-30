@@ -349,12 +349,14 @@ fun FitMateNavHost() {
                 val workout = workoutState.workout
 
                 // 중량 설정이 필요한 운동만 추출
-                val requiredExercises = workout?.exercises
-                    ?.withIndex()
-                    ?.filter { (_, exercise) ->
-                        exercise.weightRequired && exercise.weightKg == null
-                    }
-                    .orEmpty()
+                val requiredExercises = remember(backStackEntry) {
+                    workout?.exercises
+                        ?.withIndex()
+                        ?.filter { (_, exercise) ->
+                            exercise.weightRequired && exercise.weightKg == null
+                        }
+                        .orEmpty()
+                }
 
                 // exerciseCode가 아닌 exerciseId로 조회
                 val exerciseIds = requiredExercises
@@ -408,11 +410,27 @@ fun FitMateNavHost() {
                     if (workoutState.isExerciseSaved) {
                         workoutViewModel.clearExerciseSaved()
 
-                        // 중량 설정 화면 종료
-                        navController.popBackStack()
-
-                        // 운동 시작 요청
+                        // 중량 저장 완료 후 운동 시작 요청
                         workoutViewModel.startWorkout()
+                    }
+                }
+
+                LaunchedEffect(
+                    workoutState.workoutRecordId,
+                    workoutState.workout?.dailyRoutineId
+                ) {
+                    val recordId = workoutState.workoutRecordId
+                    val dailyRoutineId = workoutState.workout?.dailyRoutineId
+
+                    if (recordId != null && dailyRoutineId != null) {
+                        navController.navigate(
+                            "workout_progress/$recordId/$dailyRoutineId"
+                        ) {
+                            popUpTo(Route.WORKOUT) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
                     }
                 }
 
@@ -420,6 +438,11 @@ fun FitMateNavHost() {
                     initialExerciseId = weightExercises.firstOrNull()?.id ?: 1,
                     exercises = weightExercises,
                     isGuideLoading = isGuideLoading,
+
+                    isSubmitting = workoutState.isExerciseSaving ||
+                            workoutState.isStarting ||
+                            workoutState.isExerciseSaved ||
+                            workoutState.workoutRecordId != null,
 
                     onBack = {
                         navController.popBackStack()
@@ -429,6 +452,35 @@ fun FitMateNavHost() {
                         workoutViewModel.saveWorkoutWeights(weights)
                     }
                 )
+
+                // 중량 저장 실패
+                workoutState.exerciseSaveErrorMessage?.let { message ->
+                    FitMateDialog(
+                        title = "중량 저장 실패",
+                        message = message,
+                        showDismissButton = false,
+                        onConfirm = workoutViewModel::clearExerciseSaveError,
+                        onDismiss = workoutViewModel::clearExerciseSaveError
+                    )
+                }
+
+                // 운동 시작 실패
+                workoutState.startErrorMessage?.let { message ->
+                    FitMateDialog(
+                        title = "운동 시작 실패",
+                        message = "$message\n다시 시도하시겠어요?",
+                        confirmText = "다시 시도",
+                        showDismissButton = true,
+                        onConfirm = {
+                            workoutViewModel.clearStartError()
+                            workoutViewModel.startWorkout()
+                        },
+                        onDismiss = {
+                            workoutViewModel.clearStartError()
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
 
 
@@ -1449,7 +1501,7 @@ fun FitMateNavHost() {
                             restSeconds = exercise.restSeconds ?: 0,
                             durationSeconds = exercise.durationSeconds,
 
-                            baselineType = when (catalog?.baselineRecordType) {
+                            baselineType = when (exercise.baselineRecordType) {
                                 "REPS_SETS" -> ExerciseBaselineType.REPS_SETS
                                 "DURATION" -> ExerciseBaselineType.DURATION
                                 else -> ExerciseBaselineType.WEIGHT_REPS_SETS

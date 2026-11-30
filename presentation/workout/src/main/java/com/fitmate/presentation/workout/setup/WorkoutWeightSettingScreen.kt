@@ -38,6 +38,7 @@ fun WorkoutWeightSettingScreen(
     initialExerciseId: Int,
     exercises: List<WorkoutWeightExercise>,
     isGuideLoading: Boolean = false,
+    isSubmitting: Boolean = false,
     onBack: () -> Unit = {},
     onComplete: (Map<Int, Int>) -> Unit = {}
 ) {
@@ -91,7 +92,7 @@ fun WorkoutWeightSettingScreen(
                 contentDescription = "뒤로가기",
                 modifier = Modifier
                     .size(24.dp)
-                    .clickable {
+                    .clickable(enabled = !isSubmitting) {
                         if (currentIndex > 0) {
                             currentExerciseId = exercises[currentIndex - 1].id
                         } else {
@@ -144,12 +145,14 @@ fun WorkoutWeightSettingScreen(
 
             Spacer(modifier = Modifier.height(36.dp))
 
-            WorkoutGuideContent(
-                guide = exercise.guide,
-                bodyParts = exercise.bodyParts,
-                videoUrl = exercise.videoUrl,
-                isLoading = isGuideLoading
-            )
+            key(exercise.id, exercise.videoUrl) {
+                WorkoutGuideContent(
+                    guide = exercise.guide,
+                    bodyParts = exercise.bodyParts,
+                    videoUrl = exercise.videoUrl,
+                    isLoading = isGuideLoading
+                )
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -255,23 +258,29 @@ fun WorkoutWeightSettingScreen(
                 .height(50.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(
-                    if (currentWeight > 0) Blue600
-                    else Blue600.copy(alpha = 0.5f)
+                    if (currentWeight > 0 && !isSubmitting) {
+                        Blue600
+                    } else {
+                        Blue600.copy(alpha = 0.5f)
+                    }
                 )
-                .clickable(enabled = currentWeight > 0) {
+                .clickable(
+                    enabled = currentWeight > 0 && !isSubmitting
+                ) {
                     if (isLastExercise) {
                         onComplete(weights.toMap())
                     } else {
-                        currentExerciseId = exercises[currentIndex + 1].id
+                        currentExerciseId =
+                            exercises[currentIndex + 1].id
                     }
                 },
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = if (isLastExercise) {
-                    "시작하기"
-                } else {
-                    "다음"
+                text = when {
+                    isSubmitting -> "운동 준비 중..."
+                    isLastExercise -> "시작하기"
+                    else -> "다음"
                 },
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
