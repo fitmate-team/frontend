@@ -110,8 +110,6 @@ class WorkoutAnalysisViewModel @Inject constructor(
             return
         }
 
-        // 다음 운동 루틴이 없는 경우 추천 요청 방지
-        if (!state.analysis.hasNextRoutine) return
 
         // 동일한 운동 기록 중복 추천 방지
         if (state.recommendation?.workoutRecordId == workoutRecordId) {

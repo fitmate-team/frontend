@@ -749,8 +749,7 @@ fun WorkoutProgressScreen(
             maxHeartRate = analysis?.maxHeartRate,
             completionRate = analysis?.completionRate,
             hasNextRoutine =
-                analysis?.hasNextRoutine == true &&
-                        aiTrainerSettings.routineAdjustmentEnabled,
+                aiTrainerSettings.routineAdjustmentEnabled,
             isLoading = error == null && (!isWorkoutSaved || isAnalysisLoading || analysis == null),
             errorMessage = error,
             onRetry = {
@@ -775,10 +774,7 @@ fun WorkoutProgressScreen(
             },
             onNext = {
                 if (isWorkoutSaved && analysis != null) {
-                    if (
-                        analysis.hasNextRoutine &&
-                        aiTrainerSettings.routineAdjustmentEnabled
-                    ) {
+                    if (aiTrainerSettings.routineAdjustmentEnabled) {
                         showAnalysis = false
                         showAdjustment = true
                     } else {
