@@ -28,6 +28,12 @@ import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.component.ExerciseListItem
 import com.fitmate.presentation.designsystem.theme.*
 
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+
+
 data class TodayExercise(
     val name: String,
     val detail: String,
@@ -49,7 +55,14 @@ data class WorkoutTodayUiState(
 fun TodayWorkout.toUiState(): WorkoutTodayUiState {
     return WorkoutTodayUiState(
         category = title,
-        date = workoutDate,
+        date = runCatching {
+            LocalDate.parse(workoutDate).format(
+                DateTimeFormatter.ofPattern(
+                    "M월 d일 (E)",
+                    Locale.KOREAN
+                )
+            )
+        }.getOrDefault(workoutDate),
         durationMinutes = estimatedDurationMinutes,
         averageRestSeconds = averageRestSeconds,
         gymName = locationName,
@@ -302,8 +315,16 @@ fun TodayWorkoutScreen(
                     )
 
                     WorkoutStat(
-                        value = state.gymName,
-                        label = "운동 장소",
+                        value = if (isPreview) {
+                            "${state.averageRestSeconds}초"
+                        } else {
+                            state.gymName
+                        },
+                        label = if (isPreview) {
+                            "평균 휴식"
+                        } else {
+                            "운동 장소"
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
