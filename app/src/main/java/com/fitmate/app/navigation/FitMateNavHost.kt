@@ -254,7 +254,9 @@ fun FitMateNavHost() {
             composable(Route.HOME) {
                 val viewModel: HomeViewModel = hiltViewModel()
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
-                LaunchedEffect(viewModel) { viewModel.refresh() }
+                // 들어올 때마다, 그리고 날짜가 바뀌면 다시 불러온다 (오늘의 운동이 다음날로 넘어간다)
+                val today = rememberToday()
+                LaunchedEffect(viewModel, today) { viewModel.refresh() }
                 HomeMessageEffect(viewModel)
                 HomeScreen(
                     state = state,
@@ -275,7 +277,9 @@ fun FitMateNavHost() {
             composable(Route.ROUTINE) {
                 val viewModel: RoutineViewModel = hiltViewModel()
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
-                LaunchedEffect(viewModel) { viewModel.refresh() }
+                // 들어올 때마다, 그리고 날짜가 바뀌면 다시 불러온다 (새 주가 되면 이번 주 루틴도 바뀐다)
+                val today = rememberToday()
+                LaunchedEffect(viewModel, today) { viewModel.refresh() }
                 RoutineEventEffect(viewModel)
                 RoutineScreen(
                     routine = state.routine,
