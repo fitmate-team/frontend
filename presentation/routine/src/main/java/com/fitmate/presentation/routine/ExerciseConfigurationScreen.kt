@@ -174,7 +174,9 @@ private fun AiRecommendBox(exerciseName: String, recommendation: PrescriptionRec
             .clip(AiRecommendShape)
             .background(Blue100)
             .border(1.dp, Blue200, AiRecommendShape)
-            .padding(horizontal = Spacing4, vertical = 14.dp)
+            .padding(horizontal = Spacing4, vertical = 14.dp),
+        // 제목 / 추천 값 / 설명 사이 4dp
+        verticalArrangement = Arrangement.spacedBy(Spacing1)
     ) {
         Text(text = "AI 추천 — $exerciseName", style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Bold), color = Blue700)
         Text(text = values, style = fitMateTextStyle(13.sp, 20.sp), color = Blue900)
