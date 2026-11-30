@@ -1,5 +1,6 @@
 package com.fitmate.presentation.designsystem.component
 
+import com.fitmate.presentation.designsystem.theme.Spacing1
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,7 +115,8 @@ private fun SelectOptionHeader(
             )
         }
         Spacer(modifier = Modifier.width(Spacing4))
-        Column {
+        // 제목과 설명 사이 4dp
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing1)) {
             Text(
                 text = title,
                 style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold),

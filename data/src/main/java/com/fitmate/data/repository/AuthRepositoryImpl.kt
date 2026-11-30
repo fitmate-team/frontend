@@ -8,12 +8,15 @@ import com.fitmate.data.remote.dto.RecentExerciseRecordRequestDto
 import com.fitmate.data.remote.dto.SignUpRequestDto
 import com.fitmate.domain.model.SignUpForm
 import com.fitmate.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
     private val authApi: AuthApi,
     private val tokenStorage: TokenStorage
 ) : AuthRepository {
+
+    override fun observeLoggedIn(): Flow<Boolean> = tokenStorage.isLoggedIn
 
     override suspend fun login(
         loginId: String,

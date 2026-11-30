@@ -30,12 +30,14 @@ data class RoutineUiState(
     val routine: WeeklyRoutine? = null,
     // 요일 문구("월")별 상세. 쉬는 날은 없다
     val dayDetails: Map<String, RoutineDayDetailUi> = emptyMap(),
-    val todayLabel: String = WorkoutDay.entries[
-        (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
-    ].label(),
+    val todayLabel: String = currentDayLabel(),
     // 오늘의 운동 상단 장소 칩 (헬스장 이름 / 집 / 야외)
     val placeLabel: String = ""
 )
+
+// 오늘 요일 문구 ("월"). 날짜가 바뀌어 다시 불러올 때마다 새로 구한다
+private fun currentDayLabel(): String =
+    WorkoutDay.entries[(Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7].label()
 
 sealed interface RoutineEvent {
     data class Message(val text: String) : RoutineEvent
@@ -70,6 +72,7 @@ class RoutineViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            todayLabel = currentDayLabel(),
                             routine = routine?.toUi(environment, member.await()?.exerciseLevel?.label()),
                             dayDetails = routine?.dayDetails(recordTypes).orEmpty(),
                             placeLabel = environment?.placeLabel().orEmpty()
