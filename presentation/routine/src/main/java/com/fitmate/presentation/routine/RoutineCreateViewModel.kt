@@ -89,6 +89,10 @@ class RoutineCreateViewModel @Inject constructor(
     // 이번 주 루틴이 이미 있으면 새로 저장(POST) 대신 재생성 API로 덮어쓴다. 서버는 주간 루틴을 주에 하나만 받는다
     private var hasSavedRoutine = false
 
+    // 운동을 이미 시작한 날짜. 서버가 재생성을 거절하므로 (지난 날짜처럼) 보낼 요일에서 뺀다
+    // 앞으로의 날짜는 운동을 시작할 수 없으니 오늘만 확인하면 된다
+    private var workedOutDate: LocalDate? = null
+
     // 운동 환경에서 할 수 있는 운동. 검색 목록은 이름으로 고르기 때문에 이름으로 찾는다
     private var availableExercises: Map<String, Exercise> = emptyMap()
     private var availableEnvironmentId: Long? = null
@@ -114,11 +118,14 @@ class RoutineCreateViewModel @Inject constructor(
             val environmentResult = async { memberRepository.getWorkoutEnvironments() }
             val catalogResult = async { catalogRepository.getExercises() }
             val savedRoutineResult = async { routineRepository.getWeeklyRoutine() }
+            val todayRoutineResult = async { routineRepository.getTodayRoutine() }
 
             val loadedMember = memberResult.await().getOrElse { return@launch sendMessage(it) }
             val loadedEnvironments = environmentResult.await().getOrElse { return@launch sendMessage(it) }
             hasSavedRoutine = savedRoutineResult.await().getOrElse { return@launch sendMessage(it) } != null
             catalog = catalogResult.await().getOrNull().orEmpty().associateBy { it.code }
+            // 못 불러와도 생성은 막지 않는다. 그때는 서버가 거절한 메시지를 그대로 보여준다
+            workedOutDate = todayRoutineResult.await().getOrNull()?.takeIf { it.hasWorkedOut }?.date
             member = loadedMember
             environments = loadedEnvironments.environments
 
@@ -147,8 +154,8 @@ class RoutineCreateViewModel @Inject constructor(
     // 고른 요일이 모두 지났으면 토스트를 띄우고 false. 생성 버튼에서 로딩 화면으로 가기 전에 확인한다
     fun canRecommendWeeklyRoutine(): Boolean {
         val days = _uiState.value.condition?.days.orEmpty().mapNotNull(::workoutDayOf)
-        if (days.isEmpty() || days.remainingThisWeek().isNotEmpty()) return true
-        _events.trySend(RoutineCreateEvent.Message(NO_REMAINING_DAY_MESSAGE))
+        if (days.isEmpty() || days.creatableDays().isNotEmpty()) return true
+        _events.trySend(RoutineCreateEvent.Message(noCreatableDayMessage()))
         return false
     }
 
@@ -160,9 +167,9 @@ class RoutineCreateViewModel @Inject constructor(
         val selectedDays = condition.days.mapNotNull(::workoutDayOf).toSet()
         val minutes = durationLabelToMinutes(condition.duration)
         if (selectedDays.isEmpty() || minutes == null) return loadingFailed("운동 요일과 시간을 선택해주세요.")
-        // 서버는 지난 요일이 섞이면 거절한다(409). 조건은 그대로 두고 남은 요일만 보낸다
-        val days = selectedDays.remainingThisWeek()
-        if (days.isEmpty()) return loadingFailed(NO_REMAINING_DAY_MESSAGE)
+        // 서버는 지난 요일이나 운동을 시작한 요일이 섞이면 거절한다(409). 조건은 그대로 두고 만들 수 있는 요일만 보낸다
+        val days = selectedDays.creatableDays()
+        if (days.isEmpty()) return loadingFailed(noCreatableDayMessage())
 
         requestJob = viewModelScope.launch {
             routineRepository.recommendWeeklyRoutine(days, minutes, environmentId, regenerate = hasSavedRoutine)
@@ -285,7 +292,7 @@ class RoutineCreateViewModel @Inject constructor(
         val days = _uiState.value.draft.days.keys
         val message = when {
             days.isEmpty() -> "운동할 요일을 하나 이상 추가해주세요."
-            days.mapNotNull(::workoutDayOf).remainingThisWeek().isEmpty() -> NO_REMAINING_DAY_MESSAGE
+            days.mapNotNull(::workoutDayOf).creatableDays().isEmpty() -> noCreatableDayMessage()
             else -> return true
         }
         _events.trySend(RoutineCreateEvent.Message(message))
@@ -297,9 +304,9 @@ class RoutineCreateViewModel @Inject constructor(
         if (requestJob?.isActive == true) return
         val draft = _uiState.value.draft
         if (draft.days.isEmpty()) return loadingFailed("운동할 요일을 추가해주세요.")
-        // 지난 요일은 서버가 거절하므로 빼고 저장한다
-        val remainingDays = draft.days.keys.mapNotNull(::workoutDayOf).remainingThisWeek()
-        val firstDay = remainingDays.minOrNull() ?: return loadingFailed(NO_REMAINING_DAY_MESSAGE)
+        // 지난 요일 / 운동을 시작한 요일은 서버가 거절하므로 빼고 저장한다
+        val remainingDays = draft.days.keys.mapNotNull(::workoutDayOf).creatableDays()
+        val firstDay = remainingDays.minOrNull() ?: return loadingFailed(noCreatableDayMessage())
         val environmentId = _uiState.value.condition?.let(::environmentIdOf)
             ?: return loadingFailed("운동 장소를 찾을 수 없어요.")
 
@@ -324,6 +331,14 @@ class RoutineCreateViewModel @Inject constructor(
     }
 
     // ---------- 공통 ----------
+
+    // 오늘을 포함해 이번 주에 남은 요일 중 아직 운동을 시작하지 않은 요일
+    private fun Collection<WorkoutDay>.creatableDays(today: LocalDate = LocalDate.now()): Set<WorkoutDay> =
+        remainingThisWeek(today).filterNot { it.dateInThisWeek(today) == workedOutDate }.toSet()
+
+    // 오늘 운동을 시작해서 남은 요일이 없어졌으면 그 이유를 알려준다
+    private fun noCreatableDayMessage(today: LocalDate = LocalDate.now()): String =
+        if (workedOutDate == today) NO_CREATABLE_DAY_WORKED_OUT_MESSAGE else NO_REMAINING_DAY_MESSAGE
 
     // 헬스장은 고른 헬스장 이름으로, 집 / 야외는 장소로 운동 환경을 찾는다
     private fun environmentIdOf(condition: RoutineCondition): Long? {
@@ -401,6 +416,7 @@ class RoutineCreateViewModel @Inject constructor(
 }
 
 private const val NO_REMAINING_DAY_MESSAGE = "이번 주에 남은 운동 요일이 없어요. 오늘 이후 요일을 골라주세요."
+private const val NO_CREATABLE_DAY_WORKED_OUT_MESSAGE = "오늘은 이미 운동을 시작해서 루틴을 만들 수 없어요. 내일 이후 요일을 골라주세요."
 
 // 오늘을 포함해 이번 주에 아직 남은 요일만
 private fun Collection<WorkoutDay>.remainingThisWeek(today: LocalDate = LocalDate.now()): Set<WorkoutDay> =
