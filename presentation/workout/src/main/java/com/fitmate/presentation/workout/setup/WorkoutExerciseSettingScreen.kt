@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+import com.fitmate.domain.model.ExercisePrescription
 import com.fitmate.presentation.designsystem.theme.*
 import com.fitmate.presentation.workout.today.PrimaryWorkoutButton
 
@@ -38,6 +39,7 @@ fun WorkoutExerciseSettingScreen(
     modifier: Modifier = Modifier,
     selectedExercises: List<SelectableExercise> = emptyList(),
     isSaving: Boolean = false,
+    recommendedPrescriptions: List<ExercisePrescription> = emptyList(),
     onBack: () -> Unit = {},
     onComplete: (List<ExerciseSetting>) -> Unit = {}
 ) {
@@ -74,6 +76,10 @@ fun WorkoutExerciseSettingScreen(
 
     val current = settings[selectedIndex]
     val baselineType = current.exercise.baselineRecordType
+
+    val aiRecommendation = recommendedPrescriptions.firstOrNull {
+        it.exerciseCode == current.exercise.exerciseCode
+    }
 
     fun updateCurrent(
         transform: (ExerciseSetting) -> ExerciseSetting
@@ -401,7 +407,7 @@ fun WorkoutExerciseSettingScreen(
 
             Spacer(Modifier.height(28.dp))
 
-            // 운동 설정 요약 카드
+            // AI 추천 운동 설정 카드
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -418,42 +424,55 @@ fun WorkoutExerciseSettingScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "운동 설정 – ${current.exercise.name}",
+                    text = "AI 추천 – ${current.exercise.name}",
                     color = Blue600,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold
                 )
 
-                val detailText = when (baselineType) {
-                    "WEIGHT_REPS_SETS" ->
-                        "${current.weight.ifBlank { "-" }}kg · " +
-                                "${current.sets.ifBlank { "-" }}세트 · " +
-                                "${current.reps.ifBlank { "-" }}회"
+                if (aiRecommendation != null) {
+                    val detailText = when (baselineType) {
+                        "WEIGHT_REPS_SETS" ->
+                            "${aiRecommendation.weightKg ?: "-"}kg · " +
+                                    "${aiRecommendation.sets}세트 · " +
+                                    "${aiRecommendation.reps ?: "-"}회"
 
-                    "REPS_SETS" ->
-                        "${current.sets.ifBlank { "-" }}세트 · " +
-                                "${current.reps.ifBlank { "-" }}회"
+                        "REPS_SETS" ->
+                            "${aiRecommendation.sets}세트 · " +
+                                    "${aiRecommendation.reps ?: "-"}회"
 
-                    "DURATION" ->
-                        "1세트 · ${durationMinutes.ifBlank { "-" }}분"
+                        "DURATION" -> {
+                            val seconds = aiRecommendation.durationSeconds
 
-                    else -> "운동 정보를 입력해 주세요."
-                }
+                            val durationText = when {
+                                seconds == null -> "-"
+                                seconds % 60 == 0 -> "${seconds / 60}분"
+                                seconds < 60 -> "${seconds}초"
+                                else -> "${seconds / 60}분 ${seconds % 60}초"
+                            }
 
-                Text(
-                    text = detailText,
-                    color = Blue600,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                            "${aiRecommendation.sets}세트 · $durationText"
+                        }
 
-                // 유산소 운동은 휴식 시간 안내 숨김
-                if (!requiresDuration) {
+                        else -> "추천 운동 정보가 없습니다."
+                    }
+
                     Text(
-                        text = if (current.restSeconds != null) {
-                            "휴식 ${current.restSeconds}초"
-                        } else {
-                            "휴식 시간을 선택해 주세요."
-                        },
+                        text = detailText,
+                        color = Blue600,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    if (!requiresDuration) {
+                        Text(
+                            text = "휴식 ${aiRecommendation.restSeconds}초",
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "해당 운동의 AI 추천 정보가 없습니다.",
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )

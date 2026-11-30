@@ -850,6 +850,7 @@ private fun formatAnalysisDifficulty(
         "NORMAL", "MODERATE" -> "보통"
         "HARD" -> "어려움"
         "TOO_HARD" -> "너무 어려움"
+        "UNMEASURABLE" -> "측정 불가"
         null, "" -> "미평가"
         else -> difficulty
     }

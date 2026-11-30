@@ -537,6 +537,10 @@ private fun WorkoutLocationOption(
                 color = TextPrimary
             )
 
+            Spacer(
+                modifier = Modifier.height(6.dp)
+            )
+
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,

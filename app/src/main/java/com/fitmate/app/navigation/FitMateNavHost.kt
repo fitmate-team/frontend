@@ -1,6 +1,7 @@
 package com.fitmate.app.navigation
 
 import android.util.Log
+import java.util.Locale
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
@@ -112,6 +113,7 @@ import com.fitmate.presentation.workout.session.WorkoutProgressScreen
 import com.fitmate.presentation.workout.setup.WorkoutWeightSettingScreen
 import com.fitmate.presentation.workout.result.WorkoutAnalysisScreen
 import com.fitmate.presentation.workout.setup.WorkoutTimeChangeScreen
+import com.fitmate.presentation.workout.session.ExerciseBaselineType
 
 import com.fitmate.presentation.mypage.BodyProfileEditScreen
 import com.fitmate.presentation.mypage.WorkoutEnvironmentSelectionScreen
@@ -347,12 +349,14 @@ fun FitMateNavHost() {
                 val workout = workoutState.workout
 
                 // 중량 설정이 필요한 운동만 추출
-                val requiredExercises = workout?.exercises
-                    ?.withIndex()
-                    ?.filter { (_, exercise) ->
-                        exercise.weightRequired && exercise.weightKg == null
-                    }
-                    .orEmpty()
+                val requiredExercises = remember(backStackEntry) {
+                    workout?.exercises
+                        ?.withIndex()
+                        ?.filter { (_, exercise) ->
+                            exercise.weightRequired && exercise.weightKg == null
+                        }
+                        .orEmpty()
+                }
 
                 // exerciseCode가 아닌 exerciseId로 조회
                 val exerciseIds = requiredExercises
@@ -394,7 +398,9 @@ fun FitMateNavHost() {
                         guide = guide?.guide.orEmpty()
                             .replace("\\n", "\n"),
 
-                        bodyParts = listOfNotNull(guide?.primaryMuscle),
+                        bodyParts = listOfNotNull(
+                            guide?.primaryMuscle?.toKoreanMuscleName()
+                        ),
 
                         videoUrl = guide?.videoUrl.orEmpty()
                     )
@@ -404,11 +410,27 @@ fun FitMateNavHost() {
                     if (workoutState.isExerciseSaved) {
                         workoutViewModel.clearExerciseSaved()
 
-                        // 중량 설정 화면 종료
-                        navController.popBackStack()
-
-                        // 운동 시작 요청
+                        // 중량 저장 완료 후 운동 시작 요청
                         workoutViewModel.startWorkout()
+                    }
+                }
+
+                LaunchedEffect(
+                    workoutState.workoutRecordId,
+                    workoutState.workout?.dailyRoutineId
+                ) {
+                    val recordId = workoutState.workoutRecordId
+                    val dailyRoutineId = workoutState.workout?.dailyRoutineId
+
+                    if (recordId != null && dailyRoutineId != null) {
+                        navController.navigate(
+                            "workout_progress/$recordId/$dailyRoutineId"
+                        ) {
+                            popUpTo(Route.WORKOUT) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
                     }
                 }
 
@@ -416,6 +438,11 @@ fun FitMateNavHost() {
                     initialExerciseId = weightExercises.firstOrNull()?.id ?: 1,
                     exercises = weightExercises,
                     isGuideLoading = isGuideLoading,
+
+                    isSubmitting = workoutState.isExerciseSaving ||
+                            workoutState.isStarting ||
+                            workoutState.isExerciseSaved ||
+                            workoutState.workoutRecordId != null,
 
                     onBack = {
                         navController.popBackStack()
@@ -425,6 +452,35 @@ fun FitMateNavHost() {
                         workoutViewModel.saveWorkoutWeights(weights)
                     }
                 )
+
+                // 중량 저장 실패
+                workoutState.exerciseSaveErrorMessage?.let { message ->
+                    FitMateDialog(
+                        title = "중량 저장 실패",
+                        message = message,
+                        showDismissButton = false,
+                        onConfirm = workoutViewModel::clearExerciseSaveError,
+                        onDismiss = workoutViewModel::clearExerciseSaveError
+                    )
+                }
+
+                // 운동 시작 실패
+                workoutState.startErrorMessage?.let { message ->
+                    FitMateDialog(
+                        title = "운동 시작 실패",
+                        message = "$message\n다시 시도하시겠어요?",
+                        confirmText = "다시 시도",
+                        showDismissButton = true,
+                        onConfirm = {
+                            workoutViewModel.clearStartError()
+                            workoutViewModel.startWorkout()
+                        },
+                        onDismiss = {
+                            workoutViewModel.clearStartError()
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
 
 
@@ -735,7 +791,10 @@ fun FitMateNavHost() {
                             selectedEnvironment.id == currentEnvironmentId
                         ) {
 
-                            navController.popBackStack()
+                            navController.popBackStack(
+                                Route.WORKOUT,
+                                inclusive = false
+                            )
 
                         } else {
 
@@ -950,8 +1009,13 @@ fun FitMateNavHost() {
                         val routine = todayRecommendedRoutine!!
 
                         val previewState = WorkoutTodayUiState(
-                            category = routine.mainTarget.name,
-                            date = today.toString(),
+                            category = routine.mainTarget.name.toKoreanMuscleName(),
+                            date = today.format(
+                                DateTimeFormatter.ofPattern(
+                                    "M월 d일 (E)",
+                                    Locale.KOREAN
+                                )
+                            ),
                             durationMinutes = routine.estimatedMinutes,
                             averageRestSeconds = routine.exercises
                                 .map { it.restSeconds }
@@ -1204,6 +1268,7 @@ fun FitMateNavHost() {
                 WorkoutExerciseSettingScreen(
                     selectedExercises = selectedExercises,
                     isSaving = uiState.isExerciseSaving || uiState.isLocationSaving,
+                    recommendedPrescriptions = recommendedPrescriptions,
                     onBack = {
                         if (!uiState.isExerciseSaving) {
                             navController.popBackStack()
@@ -1436,6 +1501,12 @@ fun FitMateNavHost() {
                             restSeconds = exercise.restSeconds ?: 0,
                             durationSeconds = exercise.durationSeconds,
 
+                            baselineType = when (exercise.baselineRecordType) {
+                                "REPS_SETS" -> ExerciseBaselineType.REPS_SETS
+                                "DURATION" -> ExerciseBaselineType.DURATION
+                                else -> ExerciseBaselineType.WEIGHT_REPS_SETS
+                            },
+
                             exerciseCode = exercise.exerciseCode,
                             exerciseId = guide?.exerciseId,
 
@@ -1445,11 +1516,10 @@ fun FitMateNavHost() {
                             videoUrl = guide?.videoUrl.orEmpty(),
 
                             bodyParts = listOfNotNull(
-                                guide?.primaryMuscle
+                                guide?.primaryMuscle?.toKoreanMuscleName()
                             )
                         )
-                    }
-                    .orEmpty()
+                    }.orEmpty()
 
 
                 // 수동 적용 모드에서만 저장 성공 즉시 홈으로 이동
@@ -3189,5 +3259,21 @@ private fun NavGraphBuilder.myPageComposable(
         }
 
         content(viewModel, state)
+    }
+}
+
+private fun String.toKoreanMuscleName(): String {
+    return when (uppercase()) {
+        "CHEST" -> "가슴"
+        "BACK" -> "등"
+        "SHOULDER", "SHOULDERS" -> "어깨"
+        "BICEPS" -> "이두"
+        "TRICEPS" -> "삼두"
+        "LEGS", "LEG", "LEGS_GLUTES", "LOWER_BODY" -> "하체"
+        "GLUTES" -> "둔근"
+        "CORE", "ABS" -> "코어"
+        "FULL_BODY" -> "전신"
+        "CARDIO" -> "유산소"
+        else -> this
     }
 }

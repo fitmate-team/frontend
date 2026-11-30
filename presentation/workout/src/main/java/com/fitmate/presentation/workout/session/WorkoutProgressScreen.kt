@@ -49,6 +49,7 @@ import com.fitmate.presentation.workout.result.WorkoutAnalysisScreen
 import com.fitmate.presentation.workout.record.WorkoutBodyRecordScreen
 import com.fitmate.presentation.workout.components.WorkoutGuideContent
 import com.fitmate.domain.model.WorkoutAdjustmentRecommendation
+import com.fitmate.presentation.designsystem.component.AiAnalyzingScreen
 import kotlinx.coroutines.delay
 
 private val ProgressBlue = Blue600
@@ -461,6 +462,7 @@ fun WorkoutProgressScreen(
                 aiTrainerSettings.autoApplyEnabled &&
                 isWorkoutSaved &&
                 recommendation != null &&
+                adjustmentItems.isNotEmpty() &&
                 !isApplyingAdjustments &&
                 !isAdjustmentsApplied &&
                 applyErrorMessage == null &&
@@ -505,14 +507,11 @@ fun WorkoutProgressScreen(
                     FitMateSkeleton(modifier = Modifier.fillMaxWidth().padding(24.dp).height(120.dp))
                 }
             }
-            isRecommendationLoading || recommendation == null &&
-                    recommendationErrorMessage == null -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FitMateSkeleton(modifier = Modifier.fillMaxWidth().padding(24.dp).height(120.dp))
-                }
+            isRecommendationLoading || (
+                    recommendation == null &&
+                            recommendationErrorMessage == null
+                    ) -> {
+                AiAnalyzingScreen()
             }
 
             recommendationErrorMessage != null -> {
@@ -530,6 +529,65 @@ fun WorkoutProgressScreen(
 
                     Button(onClick = onLoadRecommendation) {
                         Text("다시 시도")
+                    }
+                }
+            }
+
+            recommendation != null && adjustmentItems.isEmpty() -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(
+                            R.drawable.img_fitmate_robot
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(120.dp)
+                    )
+
+                    Spacer(Modifier.height(24.dp))
+
+                    Text(
+                        text = "추천된 운동 변경사항이 없어요.",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Gray700,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        text = "오늘의 운동 기록은 정상적으로 저장되었어요.",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 14.sp,
+                        color = Gray700,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(Modifier.height(32.dp))
+
+                    Button(
+                        onClick = onResultDone,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Blue600
+                        )
+                    ) {
+                        Text(
+                            text = "홈으로 돌아가기",
+                            fontFamily = FitMateFontFamily,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -672,46 +730,7 @@ fun WorkoutProgressScreen(
                         }
 
                     } else {
-
-                        // 자동 적용 로딩 화면
-                        Image(
-                            painter = painterResource(
-                                R.drawable.img_fitmate_robot
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.size(100.dp)
-                        )
-
-                        Spacer(Modifier.height(24.dp))
-
-                        Text(
-                            text = "다음 운동을 조정하고 있어요!",
-                            fontFamily = FitMateFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = Gray700,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text(
-                            text = "오늘의 운동 기록을 바탕으로\n" +
-                                    "다음 운동의 강도를 자동으로 적용해요.",
-                            fontFamily = FitMateFontFamily,
-                            fontSize = 14.sp,
-                            lineHeight = 21.sp,
-                            color = Gray700,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(Modifier.height(28.dp))
-
-                        FitMateSkeleton(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp)
-                        )
+                        AiAnalyzingScreen()
                     }
                 }
             }
