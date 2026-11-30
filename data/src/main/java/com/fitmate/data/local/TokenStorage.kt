@@ -5,7 +5,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,6 +24,11 @@ class TokenStorage @Inject constructor(
 
     @Volatile
     private var loaded = false
+
+    // Refresh 토큰이 있으면 로그인 상태 (자동 로그인). 재발급 실패 / 로그아웃으로 지워지면 false
+    val isLoggedIn: Flow<Boolean> = context.tokenDataStore.data
+        .map { it[REFRESH_TOKEN] != null }
+        .distinctUntilChanged()
 
     suspend fun accessToken(): String? {
         if (!loaded) load()

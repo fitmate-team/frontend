@@ -40,6 +40,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.fitmate.domain.model.ExerciseLocation
+import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.component.FitMateBottomBar
 import com.fitmate.presentation.auth.AITrainerIntroScreen
 import com.fitmate.presentation.auth.BasicBodyInfoScreen
@@ -157,7 +158,28 @@ private const val WORKOUT_PROGRESS_WITH_ID =
 @Composable
 fun FitMateNavHost() {
 
+    // 자동 로그인: 저장된 로그인 정보를 확인한 뒤 시작 화면을 정한다 (확인하는 동안은 흰 화면)
+    val sessionViewModel: SessionViewModel = hiltViewModel()
+    val isLoggedIn by sessionViewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val loggedInAtStart = isLoggedIn ?: run {
+        Box(modifier = Modifier.fillMaxSize().background(White))
+        return
+    }
+    val startDestination = remember { if (loggedInAtStart) Route.HOME else Route.LOGIN }
+
     val navController = rememberNavController()
+
+    // 쓰는 도중 로그인이 풀리면(로그아웃 / 토큰 재발급 실패) 로그인 화면으로 보낸다
+    LaunchedEffect(isLoggedIn) {
+        val route = navController.currentDestination?.route ?: return@LaunchedEffect
+        val onAuthScreen = route == Route.LOGIN || route.startsWith(Route.SIGNUP_GRAPH)
+        if (isLoggedIn == false && !onAuthScreen) {
+            navController.navigate(Route.LOGIN) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     // 현재 선택된 화면 확인
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -210,7 +232,7 @@ fun FitMateNavHost() {
 
         NavHost(
             navController = navController,
-            startDestination = Route.LOGIN,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding),
 
             // 화면 전환 애니메이션 제거
