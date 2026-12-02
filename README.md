@@ -1,3 +1,31 @@
+# FitMate-Extended
+
+FitMate-Extended는 팀 졸업 프로젝트 FitMate를 기반으로 한 개인 포트폴리오 프로젝트입니다. 기존 운동 수행 경험을 확장하고, AI 개발 도구의 제안을 실제 코드와 테스트로 검증한 과정을 GitHub에 남깁니다.
+
+| 기여 범위 | 내용 |
+| --- | --- |
+| 팀 프로젝트 · FitMate | AI 기반 맞춤 운동 루틴 추천, Android 운동 관리, 스마트워치 연동. 아래의 기능 설명, 화면 자료와 팀원 정보는 원 프로젝트를 소개합니다. |
+| 개인 확장 · FitMate-Extended | 개발 절차·기술 결정·검증 기록 정비. **개발 예정**인 기능은 스마트폰 카메라 기반 실시간 자세 분석, 관절 각도 측정, 반복 횟수 자동 집계, 자세 교정 피드백입니다. |
+
+## AI-Assisted Development
+
+ChatGPT는 기능 범위와 대안 비교, 검증 시나리오 정리에 활용합니다. Codex는 저장소 탐색, 변경 초안, 빌드·테스트와 diff 검토를 지원합니다. 개발자는 제안을 검토·수정하고 직접 확인한 결과를 PR에 기록합니다.
+
+- [개발 로드맵](docs/roadmap.md) · [모듈 아키텍처](docs/architecture.md)
+- [기술 의사결정](docs/decisions/README.md) · [기술 실험](docs/experiments/README.md)
+- [AI 개발 기록](docs/ai-development/README.md) · [Phase 0 환경 및 빌드 검증](docs/ai-development/phase-0-environment-verification.md)
+
+## 개인 저장소에서 실행
+
+```bash
+git clone https://github.com/kimdoyeon1234/FitMate-Extended.git
+cd FitMate-Extended
+```
+
+Android Studio에서 프로젝트를 열고 Gradle JDK **21** 및 Android SDK **36**을 설정한 뒤 Gradle Sync를 실행합니다. Windows에서 `.\gradlew.bat assembleDebug`로 휴대폰과 워치 Debug 빌드를 확인할 수 있습니다. macOS·Linux에서는 `./gradlew assembleDebug`를 사용합니다. 실행 구성은 휴대폰 `app`, Wear OS `wear`입니다. 서버 연결 준비는 아래의 기존 FitMate 실행 안내를 참고하세요.
+
+## 기존 팀 프로젝트 · FitMate
+
 <div align="center">
 <h1>FitMate 🏋️</h1>
 
