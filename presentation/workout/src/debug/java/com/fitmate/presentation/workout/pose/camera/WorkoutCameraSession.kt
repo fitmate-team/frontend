@@ -1,0 +1,98 @@
+package com.fitmate.presentation.workout.pose.camera
+
+import android.util.Log
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.view.CameraController
+import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
+import java.util.concurrent.Executors
+
+internal class WorkoutCameraSession(
+    private val preview: PreviewView,
+    private val owner: LifecycleOwner,
+    private val front: Boolean,
+    private val onSwitchAvailable: (Boolean) -> Unit,
+    private val onFrame: (FrameStats) -> Unit,
+    private val onError: (String) -> Unit
+) {
+    private val main = ContextCompat.getMainExecutor(preview.context)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val controller = LifecycleCameraController(preview.context.applicationContext)
+    private val sampler = FrameStatsSampler()
+    private var closed = false
+    private var cameraState: LiveData<CameraState>? = null
+    private val lifecycleObserver = LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) close()
+    }
+    private val observer = Observer<CameraState> { state ->
+        state.error?.let { fail("카메라 실행 오류 (코드 ${it.code}).") }
+    }
+
+    fun start() {
+        owner.lifecycle.addObserver(lifecycleObserver)
+        val initialized = controller.initializationFuture
+        initialized.addListener({
+            if (!closed) {
+                try {
+                    initialized.get()
+                    val requested = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                    val other = if (front) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+                    check(controller.hasCamera(requested)) { "요청한 렌즈를 사용할 수 없어요." }
+                    onSwitchAvailable(controller.hasCamera(other))
+
+                    controller.setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
+                    controller.imageAnalysisBackpressureStrategy = ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                    controller.cameraSelector = requested
+                    controller.setImageAnalysisAnalyzer(worker) { image ->
+                        val stats = try {
+                            sampler.receive(System.nanoTime(), image.width, image.height, image.imageInfo.rotationDegrees)
+                        } finally {
+                            image.close()
+                        }
+                        if (stats != null) main.execute {
+                            if (!closed) onFrame(stats)
+                        }
+                    }
+                    preview.controller = controller
+                    controller.bindToLifecycle(owner)
+                    cameraState = controller.cameraInfo?.cameraState
+                    cameraState?.observe(owner, observer)
+                } catch (error: Exception) {
+                    Log.w("FitMateCamera", "카메라 시작 실패", error)
+                    fail("카메라를 열 수 없어요. 권한과 렌즈 사용 가능 여부를 확인해 주세요.")
+                }
+            }
+        }, main)
+    }
+
+    private fun fail(message: String) {
+        close()
+        onError(message)
+    }
+
+    fun close() {
+        if (closed) return
+        closed = true
+        owner.lifecycle.removeObserver(lifecycleObserver)
+        cameraState?.removeObserver(observer)
+        try {
+            controller.clearImageAnalysisAnalyzer()
+            preview.controller = null
+        } finally {
+            try {
+                controller.unbind()
+            } finally {
+                // 이미 제출된 콜백도 실행되어 각 ImageProxy를 해제한다.
+                worker.shutdown()
+            }
+        }
+    }
+}
