@@ -64,6 +64,12 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation("androidx.compose.material:material-icons-extended")
 
+    debugImplementation(libs.androidx.activity.compose)
+    debugImplementation(libs.androidx.lifecycle.runtime.compose)
+    debugImplementation(libs.androidx.camera.camera2)
+    debugImplementation(libs.androidx.camera.core)
+    debugImplementation(libs.androidx.camera.lifecycle)
+    debugImplementation(libs.androidx.camera.view)
     debugImplementation(libs.androidx.compose.ui.tooling)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
