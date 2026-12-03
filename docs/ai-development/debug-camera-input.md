@@ -21,4 +21,17 @@
 
 Debug의 Dagger 런타임은 CameraX 전이 경로로 2.59가 선택됐고 Release는 2.57.1이다. Hilt와 KSP 선언 및 기존 빌드 도구 버전은 유지했다. Debug/Release의 Compose Foundation 차이에는 기존 Debug UI Tooling 경로도 관여하므로 변형 차이 전체를 CameraX 영향으로 해석하지 않는다. 휴대폰 기존 화면의 실제 실행은 별도 회귀 검증이 필요하다.
 
-**미실행** · Pixel 8 카메라 및 수동 운동 검증, 워치 실기기 동기화, 계측 테스트, Release APK 전체 빌드 및 실행.
+## 실기기 후속 검증과 런처 태스크 수정
+
+사용자가 수정 전 카메라 권한·렌즈·회전·종료 및 기존 운동 기능을 실기기에서 확인했다. 두 런처 아이콘이 기존 FitMate 태스크를 재사용하는 문제를 보고했다. 기기·OS 미확인 상태와 후면 카메라 측정값, 재현·재검증 절차는 [실기기 기록](../experiments/pixel8-camera-input.md)에 남겼다.
+
+Codex는 수정 전 병합 매니페스트를 확인하고 Debug 카메라 Activity에만 고유 affinity를 지정했다. `:app:assembleDebug :app:processReleaseMainManifest`는 성공했다(21초). 병합 결과 Debug 카메라 Activity의 affinity는 `com.fitmate.app.cameraTest`이고, MainActivity에는 affinity·launchMode 재정의가 없다. Release에는 카메라 테스트 Activity·권한·affinity가 없다.
+
+### 트러블슈팅 · 카메라 런처가 기존 FitMate 화면을 표시
+
+1. **발견 · 개발자** — FitMate를 실행한 채 홈에서 카메라 아이콘을 누르면 기존 화면이 나타났다. 최근 앱에서 FitMate를 제거하면 카메라 화면이 열렸다.
+2. **원인 분석 · Codex** — Debug 병합 매니페스트에서 두 런처 Activity에 별도 affinity나 실행 모드 지정이 없었다. 두 Activity가 앱 기본 affinity와 `standard`를 공유했으므로 런처가 기존 태스크를 전면에 가져오는 동작과 일치했다.
+3. **수정 및 정적 검증 · Codex** — 카메라 Activity에만 `${applicationId}.cameraTest`를 부여했다. 기존 Activity·내비게이션과 실행 모드를 유지했다. Debug 재빌드와 양쪽 병합 매니페스트에서 적용 범위를 확인했다.
+4. **수정 후 검증 · 개발자** — FitMate 실행 상태에서 카메라 진입, 두 아이콘과 최근 앱 목록의 독립 전환, 기존 화면 보존을 확인했다. 프리뷰·프레임 수신, 홈 이동·복귀, 종료·재실행도 정상으로 보고했다. [실기기 결과](../experiments/pixel8-camera-input.md)
+
+**미실행** · 워치 연동 실기기 테스트, 계측 테스트, Release APK 전체 빌드 및 실행.
