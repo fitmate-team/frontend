@@ -7,7 +7,8 @@
         <activity
             android:name="com.fitmate.presentation.workout.pose.camera.WorkoutCameraActivity"
             android:exported="true"
-            android:label="FitMate 카메라 테스트">
+            android:label="FitMate 카메라 테스트"
+            android:taskAffinity="${applicationId}.cameraTest">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
