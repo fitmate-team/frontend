@@ -128,6 +128,7 @@ import com.fitmate.presentation.mypage.toEquipmentGroupsUi
 
 //workout
 import com.fitmate.presentation.workout.today.WorkoutViewModel
+import com.fitmate.presentation.workout.today.toKoreanMuscleName
 import com.fitmate.presentation.workout.today.toUiState
 import com.fitmate.presentation.workout.session.WorkoutSessionViewModel
 import com.fitmate.presentation.workout.result.WorkoutAnalysisViewModel
@@ -3251,21 +3252,5 @@ private fun NavGraphBuilder.myPageComposable(
         }
 
         content(viewModel, state)
-    }
-}
-
-private fun String.toKoreanMuscleName(): String {
-    return when (uppercase()) {
-        "CHEST" -> "가슴"
-        "BACK" -> "등"
-        "SHOULDER", "SHOULDERS" -> "어깨"
-        "BICEPS" -> "이두"
-        "TRICEPS" -> "삼두"
-        "LEGS", "LEG", "LEGS_GLUTES", "LOWER_BODY" -> "하체"
-        "GLUTES" -> "둔근"
-        "CORE", "ABS" -> "코어"
-        "FULL_BODY" -> "전신"
-        "CARDIO" -> "유산소"
-        else -> this
     }
 }

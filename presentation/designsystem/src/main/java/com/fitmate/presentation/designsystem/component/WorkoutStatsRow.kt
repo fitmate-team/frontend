@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.theme.BorderDefault
@@ -45,7 +46,8 @@ private val BoxedShape = RoundedCornerShape(10.dp)
 fun WorkoutStatsRow(
     stats: List<WorkoutStat>,
     modifier: Modifier = Modifier,
-    style: WorkoutStatsStyle = WorkoutStatsStyle.TopDivider
+    style: WorkoutStatsStyle = WorkoutStatsStyle.TopDivider,
+    valueLabelSpacing: Dp = 6.dp
 ) {
     val containerModifier = when (style) {
         WorkoutStatsStyle.TopDivider -> Modifier.drawBehind {
@@ -64,7 +66,7 @@ fun WorkoutStatsRow(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(46.dp)
+                    .height(40.dp + valueLabelSpacing)
                     .drawBehind {
                         if (index < stats.lastIndex) {
                             val x = size.width - 0.5.dp.toPx()
@@ -80,7 +82,7 @@ fun WorkoutStatsRow(
                     color = TextPrimary,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(valueLabelSpacing))
                 Text(
                     text = stat.label,
                     style = fitMateTextStyle(14.sp, 20.sp),

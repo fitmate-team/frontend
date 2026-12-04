@@ -1,6 +1,7 @@
 package com.fitmate.presentation.routine
 
 import androidx.compose.foundation.background
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.component.ExerciseListItem
 import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
-import com.fitmate.presentation.designsystem.component.FitMateTitleTopBar
 import com.fitmate.presentation.designsystem.component.SoftIconBox
 import com.fitmate.presentation.designsystem.component.WorkoutStat
 import com.fitmate.presentation.designsystem.component.WorkoutStatsRow
@@ -156,7 +156,7 @@ private fun RoutineDayDetail(
             .fillMaxSize()
             .background(White)
     ) {
-        FitMateTitleTopBar(title = topBarTitle, onBack = onBack, action = topBarAction)
+        WorkoutTopBar(title = topBarTitle, onBack = onBack, action = topBarAction)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -184,7 +184,7 @@ private fun RoutineDayDetail(
                 )
             }
             Spacer(modifier = Modifier.height(Spacing4))
-            WorkoutStatsRow(stats = detail.stats())
+            WorkoutStatsRow(stats = detail.stats(), valueLabelSpacing = 8.dp)
             Spacer(modifier = Modifier.height(21.dp))
             Column(verticalArrangement = Arrangement.spacedBy(Spacing2)) {
                 detail.exercises.forEachIndexed { index, exercise ->
