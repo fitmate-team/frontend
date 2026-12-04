@@ -8,7 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import com.fitmate.domain.model.MemberInfo
+import com.fitmate.domain.model.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -328,6 +328,8 @@ private fun BodyProfileSettingCard(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "운동 프로필"
@@ -335,6 +337,33 @@ private fun BodyProfileSettingCard(
 @Composable
 private fun BodyProfileScreenPreview() {
     FitMateTheme {
-        BodyProfileScreen()
+        BodyProfileScreen(
+            member = MemberInfo(
+                id = 1L,
+                loginId = "FitMate",
+                gender = Gender.FEMALE,
+                age = 28,
+                height = 163.0,
+                weight = 70.0,
+                exerciseLevel = ExerciseLevel.INTERMEDIATE,
+                currentExerciseStatus = CurrentExerciseStatus.STARTING,
+                primaryGoal = PrimaryGoal.FAT_LOSS,
+                goalStrategy = GoalStrategy.FAT_LOSS_BALANCED,
+                weeklyFrequency = 4,
+                sessionMinutes = 60,
+                availableDays = setOf(
+                    WorkoutDay.MONDAY,
+                    WorkoutDay.THURSDAY,
+                    WorkoutDay.FRIDAY,
+                    WorkoutDay.SUNDAY
+                ),
+                exerciseLocation = ExerciseLocation.GYM,
+                avoidBodyAreas = emptySet(),
+                excludedExerciseCodes = emptySet(),
+                skeletalMuscleMass = 27.0,
+                bodyFatPercentage = 22.0,
+                bodyFatMass = 15.4
+            )
+        )
     }
 }

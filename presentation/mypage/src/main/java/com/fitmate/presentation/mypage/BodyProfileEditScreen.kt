@@ -975,6 +975,8 @@ private fun ProfileInputRow(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "운동 프로필 수정"

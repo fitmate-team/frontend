@@ -25,9 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fitmate.domain.model.ExerciseLocation
-import com.fitmate.domain.model.MemberInfo
-import com.fitmate.domain.model.MemberWorkoutEnvironments
+import com.fitmate.domain.model.*
 import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.component.FitMateSkeleton
 import com.fitmate.presentation.designsystem.theme.*
@@ -510,44 +508,43 @@ private fun MyPageMenuItem(
 // 5. Preview
 // ========================================
 
-@Preview(
-    showBackground = true,
-    showSystemUi = false,
-    name = "FitMate 마이페이지"
-)
+@Preview(name = "마이페이지", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
 private fun MyPageScreenPreview() {
     FitMateTheme {
-        MyPageScreen()
+        MyPageScreen(
+            member = MemberInfo(
+                id = 1L,
+                loginId = "FitMate",
+                gender = Gender.FEMALE,
+                age = 28,
+                height = 163.0,
+                weight = 70.0,
+                exerciseLevel = ExerciseLevel.INTERMEDIATE,
+                currentExerciseStatus = CurrentExerciseStatus.STARTING,
+                primaryGoal = PrimaryGoal.FAT_LOSS,
+                goalStrategy = GoalStrategy.FAT_LOSS_BALANCED,
+                weeklyFrequency = 4,
+                sessionMinutes = 60,
+                availableDays = setOf(
+                    WorkoutDay.MONDAY,
+                    WorkoutDay.THURSDAY,
+                    WorkoutDay.FRIDAY,
+                    WorkoutDay.SUNDAY
+                ),
+                exerciseLocation = ExerciseLocation.GYM,
+                avoidBodyAreas = emptySet(),
+                excludedExerciseCodes = emptySet(),
+                skeletalMuscleMass = null,
+                bodyFatPercentage = null,
+                bodyFatMass = null
+            )
+        )
     }
 }
 
-@Preview(
-    showBackground = true,
-    widthDp = 320,
-    heightDp = 640,
-    name = "FitMate 마이페이지 - 작은 화면"
-)
+@Preview(name = "마이페이지 — 로딩", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
 private fun MyPageSmallScreenPreview() {
-    FitMateTheme {
-        MyPageScreen(
-            isLoading = true
-        )
-    }
-}
-
-@Preview(
-    showBackground = true,
-    widthDp = 430,
-    heightDp = 932,
-    name = "FitMate 마이페이지 - 큰 화면"
-)
-@Composable
-private fun MyPageLargeScreenPreview() {
-    FitMateTheme {
-        MyPageScreen(
-            isLoading = true
-        )
-    }
+    FitMateTheme { MyPageScreen(isLoading = true) }
 }

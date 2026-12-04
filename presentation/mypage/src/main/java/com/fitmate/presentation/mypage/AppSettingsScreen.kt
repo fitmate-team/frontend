@@ -419,6 +419,8 @@ private fun SettingsConfirmDialog(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "앱 설정"
@@ -434,6 +436,8 @@ private fun AppSettingsScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "앱 설정 - 연결 안 됨"
@@ -445,5 +449,21 @@ private fun AppSettingsDisconnectedPreview() {
             watchConnected = false,
             healthConnected = false
         )
+    }
+}
+
+@Preview(name = "로그아웃 확인", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun LogoutDialogPreview() {
+    FitMateTheme {
+        SettingsConfirmDialog("로그아웃", "로그아웃 하시겠어요?", "로그아웃", Blue600, {}, {})
+    }
+}
+
+@Preview(name = "회원 탈퇴 확인", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun DeleteAccountDialogPreview() {
+    FitMateTheme {
+        SettingsConfirmDialog("회원 탈퇴", "정말 탈퇴하시겠어요?\n탈퇴한 계정은 복구할 수 없어요.", "탈퇴하기", Red500, {}, {})
     }
 }

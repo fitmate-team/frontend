@@ -674,6 +674,8 @@ private val previewEquipmentGroups = listOf(
 )
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "헬스장 수정"
 )
@@ -695,6 +697,8 @@ private fun GymEditScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "헬스장 추가"
 )
@@ -709,6 +713,8 @@ private fun GymAddScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "집 운동기구 수정"
 )
@@ -729,6 +735,8 @@ private fun HomeEquipmentEditScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "야외 운동기구 수정"
 )

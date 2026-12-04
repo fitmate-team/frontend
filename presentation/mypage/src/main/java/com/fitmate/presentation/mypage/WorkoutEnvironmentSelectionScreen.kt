@@ -459,6 +459,8 @@ private fun EnvironmentPlaceCard(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "내 운동 환경"
