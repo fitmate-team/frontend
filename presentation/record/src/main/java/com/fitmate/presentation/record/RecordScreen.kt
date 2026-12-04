@@ -26,7 +26,11 @@ import com.fitmate.presentation.designsystem.theme.*
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.roundToInt
+
+private val workoutDateFormatter = DateTimeFormatter.ofPattern("M월 d일 · E", Locale.KOREAN)
 
 // ========================================
 // 1. 공통 텍스트 스타일
@@ -365,11 +369,10 @@ fun RecordScreen(
                             Modifier.width(12.dp)
                         )
 
-                        val totalMinutes =
-                            monthlyRecord.totalExerciseSeconds / 60L
+                        val totalHours = monthlyRecord.totalExerciseSeconds / 3600L
 
                         Text(
-                            text = "운동 총 ${totalMinutes / 60}시간 ${totalMinutes % 60}분",
+                            text = "운동 · 총 ${totalHours}시간",
                             style = recordStyle(12),
                             color = Gray600,
                             modifier = Modifier.padding(
@@ -466,7 +469,7 @@ fun RecordScreen(
 
                                 // 운동 날짜
                                 Text(
-                                    text = "${workout.date.monthValue}월 ${workout.date.dayOfMonth}일",
+                                    text = workout.date.format(workoutDateFormatter),
                                     style = recordStyle(13),
                                     color = Gray600
                                 )
@@ -507,14 +510,14 @@ fun RecordScreen(
                                         }
 
                                         append(
-                                            " · 수행률 ${workout.completionRate.roundToInt()}%"
+                                            " · ${workout.completionRate.roundToInt()}%"
                                         )
 
                                         workout.maxHeartRate?.let {
                                                 heartRate ->
 
                                             append(
-                                                " · 최대 심박 ${heartRate}bpm"
+                                                " · ${heartRate}bpm"
                                             )
                                         }
                                     },
@@ -529,7 +532,9 @@ fun RecordScreen(
                                 // 실제 수행 운동 목록
                                 Text(
                                     text = workout.exerciseNames
-                                        .joinToString(" · "),
+                                        .take(2)
+                                        .joinToString(", ") +
+                                            if (workout.exerciseNames.size > 2) " 등" else "",
                                     style = recordStyle(12),
                                     color = Gray600,
                                     maxLines = 1
