@@ -35,7 +35,8 @@ data class IntensityField(
     val label: String,
     val value: String,
     val onValueChange: (String) -> Unit,
-    val keyboardType: KeyboardType = KeyboardType.Number
+    val keyboardType: KeyboardType = KeyboardType.Number,
+    val enabled: Boolean = true
 )
 
 private val IntensityBoxShape = RoundedCornerShape(20.dp)
@@ -72,6 +73,7 @@ fun WorkoutIntensityInput(
                 Spacer(modifier = Modifier.height(6.dp))
                 BasicTextField(
                     value = field.value,
+                    enabled = field.enabled,
                     onValueChange = field.onValueChange,
                     singleLine = true,
                     textStyle = valueStyle.copy(color = TextPrimary),

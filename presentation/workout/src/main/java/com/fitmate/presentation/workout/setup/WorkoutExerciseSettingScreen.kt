@@ -1,27 +1,28 @@
 package com.fitmate.presentation.workout.setup
 
 import androidx.compose.foundation.background
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 import com.fitmate.domain.model.ExercisePrescription
 import com.fitmate.presentation.designsystem.theme.*
+import com.fitmate.presentation.designsystem.component.ExerciseChip
+import com.fitmate.presentation.designsystem.component.IntensityField
+import com.fitmate.presentation.designsystem.component.WorkoutAiRecommendationCard
+import com.fitmate.presentation.designsystem.component.WorkoutIntensityInput
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
 import com.fitmate.presentation.workout.today.PrimaryWorkoutButton
 
 data class ExerciseSetting(
@@ -33,6 +34,8 @@ data class ExerciseSetting(
     val isSaved: Boolean = false,
     val durationSeconds: String = ""
 )
+
+private val LocalPreviewRecommendationWeight = staticCompositionLocalOf<Double?> { null }
 
 @Composable
 fun WorkoutExerciseSettingScreen(
@@ -129,215 +132,40 @@ fun WorkoutExerciseSettingScreen(
             .fillMaxSize()
             .background(White)
     ) {
-        // 상단 헤더
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(76.dp)
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "뒤로가기",
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onBack),
-                tint = TextPrimary
-            )
-
-            Text(
-                text = "운동 설정",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-        }
+        WorkoutTopBar(title = "운동 설정", onBack = onBack, showDivider = false)
 
         // 선택한 운동 목록
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 24.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             itemsIndexed(settings) { index, setting ->
                 val selected = selectedIndex == index
 
-                Box(
-                    modifier = Modifier
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) {
-                                Blue500
-                            } else {
-                                BorderDefault
-                            },
-                            shape = RoundedCornerShape(50)
-                        )
-                        .background(
-                            color = if (selected) Blue100 else White,
-                            shape = RoundedCornerShape(50)
-                        )
-                        .clickable {
-                            selectedIndex = index
-                        }
-                        .padding(
-                            horizontal = 14.dp,
-                            vertical = 10.dp
-                        )
-                ) {
-                    Text(
-                        text = setting.exercise.name,
-                        color = if (selected) Blue600 else TextPrimary,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+                ExerciseChip(
+                    text = setting.exercise.name,
+                    selected = selected,
+                    onClick = { selectedIndex = index }
+                )
             }
         }
 
-        HorizontalDivider(
-            modifier = Modifier.padding(top = 16.dp),
-            color = BorderDefault
-        )
+        HorizontalDivider(color = BorderDefault)
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 24.dp,
-                    vertical = 24.dp
-                )
-        ) {
-            Text(
-                text = "운동 세부 강도 설정",
-                color = TextPrimary,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            // 운동 유형별 세부 강도 입력
-            Row(
+        FitHeightColumn(Modifier.weight(1f).imePadding()) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp)
-                    .border(
-                        width = 1.dp,
-                        color = BorderDefault,
-                        shape = RoundedCornerShape(20.dp)
+
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 24.dp
                     )
-                    .padding(vertical = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
             ) {
-                // 중량이 필요한 운동에만 표시
-                if (requiresWeight) {
-                    ExerciseNumberInput(
-                        label = "중량(kg)",
-                        value = current.weight,
-                        onValueChange = { value ->
-                            updateCurrent {
-                                it.copy(
-                                    weight = value,
-                                    isSaved = false
-                                )
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    VerticalDivider(
-                        modifier = Modifier.height(46.dp),
-                        color = BorderDefault
-                    )
-                }
-
-                // 유산소 운동은 세트 1 고정
-                ExerciseNumberInput(
-                    label = "세트",
-                    value = if (requiresDuration) {
-                        "1"
-                    } else {
-                        current.sets
-                    },
-                    onValueChange = { value ->
-                        updateCurrent {
-                            it.copy(
-                                sets = value,
-                                isSaved = false
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = !requiresDuration
-                )
-
-                // 횟수 또는 시간 입력 영역 구분선
-                if (requiresReps || requiresDuration) {
-                    VerticalDivider(
-                        modifier = Modifier.height(46.dp),
-                        color = BorderDefault
-                    )
-                }
-
-                // 반복 횟수가 필요한 운동
-                if (requiresReps) {
-                    ExerciseNumberInput(
-                        label = "횟수",
-                        value = current.reps,
-                        onValueChange = { value ->
-                            updateCurrent {
-                                it.copy(
-                                    reps = value,
-                                    isSaved = false
-                                )
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // 유산소 운동 시간
-                if (requiresDuration) {
-                    ExerciseNumberInput(
-                        label = "시간(분)",
-                        value = durationMinutes,
-                        onValueChange = { value ->
-                            val minutes = value.toIntOrNull()
-
-                            if (value.isEmpty()) {
-                                updateCurrent {
-                                    it.copy(
-                                        durationSeconds = "",
-                                        isSaved = false
-                                    )
-                                }
-                            } else if (
-                                minutes != null &&
-                                minutes <= Int.MAX_VALUE / 60
-                            ) {
-                                updateCurrent {
-                                    it.copy(
-                                        durationSeconds =
-                                            (minutes * 60).toString(),
-                                        isSaved = false
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // 유산소 운동은 휴식 시간 선택 영역 숨김
-            if (!requiresDuration) {
-                Spacer(Modifier.height(32.dp))
-
                 Text(
-                    text = "휴식 시간",
+                    text = "운동 세부 강도 설정",
+                    fontFamily = FitMateNumberFontFamily,
                     color = TextPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
@@ -345,262 +173,224 @@ fun WorkoutExerciseSettingScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                val restOptions = listOf(
-                    30 to "30초",
-                    60 to "60초",
-                    90 to "90초",
-                    120 to "2분",
-                    180 to "3분"
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    restOptions.forEach { (seconds, label) ->
-                        val selected = current.restSeconds == seconds
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(36.dp)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (selected) {
-                                        Blue500
-                                    } else {
-                                        BorderDefault
-                                    },
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .background(
-                                    color = if (selected) {
-                                        Blue100
-                                    } else {
-                                        White
-                                    },
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable {
-                                    updateCurrent {
-                                        it.copy(
-                                            restSeconds = seconds,
-                                            isSaved = false
-                                        )
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (selected) {
-                                    Blue600
-                                } else {
-                                    TextSecondary
+                val intensityFields = buildList {
+                    add(IntensityField(
+                        label = "세트",
+                        value = if (requiresDuration) "1" else current.sets,
+                        onValueChange = { value ->
+                            updateCurrent { it.copy(sets = value.filter(Char::isDigit), isSaved = false) }
+                        },
+                        enabled = !requiresDuration
+                    ))
+                    if (requiresReps) {
+                        add(IntensityField("횟수", current.reps, { value ->
+                            updateCurrent { it.copy(reps = value.filter(Char::isDigit), isSaved = false) }
+                        }))
+                    }
+                    if (requiresWeight) {
+                        add(IntensityField("중량(kg)", current.weight, { value ->
+                            updateCurrent { it.copy(weight = value.filter(Char::isDigit), isSaved = false) }
+                        }))
+                    }
+                    if (requiresDuration) {
+                        add(IntensityField("시간(분)", durationMinutes, { value ->
+                            val digits = value.filter(Char::isDigit)
+                            val minutes = digits.toIntOrNull()
+                            if (digits.isEmpty()) {
+                                updateCurrent { it.copy(durationSeconds = "", isSaved = false) }
+                            } else if (minutes != null && minutes <= Int.MAX_VALUE / 60) {
+                                updateCurrent {
+                                    it.copy(durationSeconds = (minutes * 60).toString(), isSaved = false)
                                 }
-                            )
+                            }
+                        }))
+                    }
+                }
+                WorkoutIntensityInput(fields = intensityFields)
+
+                // 유산소 운동은 휴식 시간 선택 영역 숨김
+                if (!requiresDuration) {
+                    Spacer(Modifier.height(32.dp))
+
+                    Text(
+                        text = "휴식 시간",
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    val restOptions = listOf(
+                        30 to "30초",
+                        60 to "60초",
+                        90 to "90초",
+                        120 to "2분",
+                        180 to "3분"
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        restOptions.forEach { (seconds, label) ->
+                            val selected = current.restSeconds == seconds
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(36.dp)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) {
+                                            Blue500
+                                        } else {
+                                            BorderDefault
+                                        },
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .background(
+                                        color = if (selected) {
+                                            Blue100
+                                        } else {
+                                            White
+                                        },
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable {
+                                        updateCurrent {
+                                            it.copy(
+                                                restSeconds = seconds,
+                                                isSaved = false
+                                            )
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selected) {
+                                        Blue600
+                                    } else {
+                                        TextSecondary
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+
+                Spacer(Modifier.height(28.dp))
+
+                val previewRecommendationWeight = LocalPreviewRecommendationWeight.current
+                val recommendationValues = aiRecommendation?.let { recommendation ->
+                    buildList {
+                        add("${recommendation.sets}세트")
+                        if (requiresReps) recommendation.reps?.let { add("${it}회") }
+                        if (requiresWeight) {
+                            val weight = previewRecommendationWeight ?: recommendation.weightKg
+                            weight?.let { add("${it}kg") }
+                        }
+                        if (requiresDuration) {
+                            recommendation.durationSeconds?.let { seconds ->
+                                val minutes = seconds / 60
+                                val remainder = seconds % 60
+                                add(when {
+                                    minutes == 0 -> "${seconds}초"
+                                    remainder == 0 -> "${minutes}분"
+                                    else -> "${minutes}분 ${remainder}초"
+                                })
+                            }
+                        } else {
+                            add("휴식 ${recommendation.restSeconds}초")
+                        }
+                    }.joinToString(" · ")
+                }
+                WorkoutAiRecommendationCard(current.exercise.name, recommendationValues)
+
             }
 
-            Spacer(Modifier.height(28.dp))
-
-            // AI 추천 운동 설정 카드
-            Column(
+            // 하단 버튼
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        width = 1.dp,
-                        color = Blue500,
-                        shape = RoundedCornerShape(10.dp)
+                    .padding(
+                        start = 24.dp,
+                        end = 24.dp,
+                        top = 14.dp,
+                        bottom = 24.dp
                     )
-                    .background(
-                        color = Blue100,
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = "AI 추천 – ${current.exercise.name}",
-                    color = Blue600,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold
-                )
+                PrimaryWorkoutButton(
+                    label = when {
+                        isSaving -> "저장 중..."
+                        !current.isSaved -> "저장하기"
+                        settings.all { it.isSaved } -> "완료"
+                        else -> "다음"
+                    },
+                    onClick = {
+                        if (isSaving) return@PrimaryWorkoutButton
 
-                if (aiRecommendation != null) {
-                    val detailText = when (baselineType) {
-                        "WEIGHT_REPS_SETS" ->
-                            "${aiRecommendation.weightKg ?: "-"}kg · " +
-                                    "${aiRecommendation.sets}세트 · " +
-                                    "${aiRecommendation.reps ?: "-"}회"
+                        if (!current.isSaved) {
+                            if (!validInput) return@PrimaryWorkoutButton
 
-                        "REPS_SETS" ->
-                            "${aiRecommendation.sets}세트 · " +
-                                    "${aiRecommendation.reps ?: "-"}회"
-
-                        "DURATION" -> {
-                            val seconds = aiRecommendation.durationSeconds
-
-                            val durationText = when {
-                                seconds == null -> "-"
-                                seconds % 60 == 0 -> "${seconds / 60}분"
-                                seconds < 60 -> "${seconds}초"
-                                else -> "${seconds / 60}분 ${seconds % 60}초"
+                            updateCurrent {
+                                if (requiresDuration) {
+                                    it.copy(
+                                        sets = "1",
+                                        reps = "",
+                                        weight = "",
+                                        restSeconds = 0,
+                                        isSaved = true
+                                    )
+                                } else {
+                                    it.copy(isSaved = true)
+                                }
                             }
 
-                            "${aiRecommendation.sets}세트 · $durationText"
+                        } else if (settings.all { it.isSaved }) {
+                            onComplete(settings.toList())
+
+                        } else {
+                            val nextUnsavedIndex =
+                                settings.indexOfFirst { !it.isSaved }
+
+                            if (nextUnsavedIndex != -1) {
+                                selectedIndex = nextUnsavedIndex
+                            }
                         }
-
-                        else -> "추천 운동 정보가 없습니다."
                     }
-
-                    Text(
-                        text = detailText,
-                        color = Blue600,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-
-                    if (!requiresDuration) {
-                        Text(
-                            text = "휴식 ${aiRecommendation.restSeconds}초",
-                            color = TextSecondary,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                } else {
-                    Text(
-                        text = "해당 운동의 AI 추천 정보가 없습니다.",
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+                )
             }
-        }
-
-        // 하단 버튼
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 24.dp,
-                    end = 24.dp,
-                    top = 14.dp,
-                    bottom = 24.dp
-                )
-        ) {
-            PrimaryWorkoutButton(
-                label = when {
-                    isSaving -> "저장 중..."
-                    !current.isSaved -> "저장하기"
-                    settings.all { it.isSaved } -> "완료"
-                    else -> "다음"
-                },
-                onClick = {
-                    if (isSaving) return@PrimaryWorkoutButton
-
-                    if (!current.isSaved) {
-                        if (!validInput) return@PrimaryWorkoutButton
-
-                        updateCurrent {
-                            if (requiresDuration) {
-                                it.copy(
-                                    sets = "1",
-                                    reps = "",
-                                    weight = "",
-                                    restSeconds = 0,
-                                    isSaved = true
-                                )
-                            } else {
-                                it.copy(isSaved = true)
-                            }
-                        }
-
-                    } else if (settings.all { it.isSaved }) {
-                        onComplete(settings.toList())
-
-                    } else {
-                        val nextUnsavedIndex =
-                            settings.indexOfFirst { !it.isSaved }
-
-                        if (nextUnsavedIndex != -1) {
-                            selectedIndex = nextUnsavedIndex
-                        }
-                    }
-                }
-            )
         }
     }
 }
 
-// 공통 운동 숫자 입력 컴포넌트
+@Preview(name = "운동 설정 — 입력 전", showBackground = true, showSystemUi = false, widthDp = 360, heightDp = 640)
 @Composable
-private fun ExerciseNumberInput(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    allowDecimal: Boolean = false,
-    enabled: Boolean = true
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
-        )
-
-        BasicTextField(
-            value = value,
-            enabled = enabled,
-            onValueChange = { input ->
-                val filtered = if (allowDecimal) {
-                    input.filter {
-                        it.isDigit() || it == '.'
-                    }
-                } else {
-                    input.filter {
-                        it.isDigit()
-                    }
-                }
-
-                onValueChange(filtered)
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (allowDecimal) {
-                    KeyboardType.Decimal
-                } else {
-                    KeyboardType.Number
-                }
-            ),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                color = TextPrimary,
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.SemiBold
-            ),
-            decorationBox = { innerTextField ->
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "-",
-                            color = TextPrimary,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-
-                    innerTextField()
-                }
-            }
-        )
+private fun WorkoutExerciseSettingPreview() {
+    FitMateTheme {
+        val benchPress = SelectableExercise(1, "벤치프레스", "가슴", "바벨", exerciseCode = "preview-bench-press")
+        CompositionLocalProvider(LocalPreviewRecommendationWeight provides 42.5) {
+            WorkoutExerciseSettingScreen(
+                selectedExercises = listOf(
+                    benchPress,
+                    SelectableExercise(2, "인클라인 덤벨프레스", "가슴", "덤벨", exerciseCode = "preview-incline-press"),
+                    SelectableExercise(3, "체스트프레스", "가슴", "머신", exerciseCode = "preview-chest-press")
+                ),
+                recommendedPrescriptions = listOf(
+                    ExercisePrescription(
+                        exerciseCode = benchPress.exerciseCode,
+                        name = benchPress.name,
+                        sets = 4,
+                        reps = 8,
+                        weightKg = 42,
+                        durationSeconds = null,
+                        restSeconds = 90
+                    )
+                )
+            )
+        }
     }
 }
