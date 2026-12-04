@@ -1,6 +1,10 @@
 package com.fitmate.presentation.workout.session
 
 import android.os.SystemClock
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
+import com.fitmate.presentation.designsystem.component.WorkoutTitleDescriptionSpacing
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,16 +27,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.Image
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.theme.FitMateFontFamily
+import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.FitMateNumberFontFamily
 import com.fitmate.presentation.designsystem.theme.Blue600
 import com.fitmate.presentation.designsystem.theme.Gray700
@@ -96,6 +103,16 @@ data class WorkoutSessionResult(
 private enum class WorkoutPhase { ACTIVE, REST, FINISHED }
 private enum class WorkoutDialog { NEXT, QUIT, FINISH }
 
+private data class WorkoutPreviewTimes(
+    val totalSeconds: Long,
+    val exerciseSeconds: Long,
+    val phase: WorkoutPhase = WorkoutPhase.ACTIVE,
+    val dialog: WorkoutDialog? = null,
+    val showAdjustment: Boolean = false
+)
+
+private val LocalWorkoutPreviewTimes = staticCompositionLocalOf<WorkoutPreviewTimes?> { null }
+
 @Composable
 fun WorkoutProgressScreen(
     exercises: List<WorkoutProgressExercise> = listOf(
@@ -137,13 +154,14 @@ fun WorkoutProgressScreen(
 
     var currentIndex by remember { mutableIntStateOf(0) }
     val completedSets = remember { mutableStateMapOf<Int, Int>() }
-    var phase by remember { mutableStateOf(WorkoutPhase.ACTIVE) }
+    val previewTimes = LocalWorkoutPreviewTimes.current
+    var phase by remember { mutableStateOf(previewTimes?.phase ?: WorkoutPhase.ACTIVE) }
     var paused by remember { mutableStateOf(false) }
-    var totalSeconds by remember { mutableLongStateOf(0L) }
-    var exerciseSeconds by remember { mutableLongStateOf(0L) }
-    var restRemaining by remember { mutableIntStateOf(0) }
+    var totalSeconds by remember { mutableLongStateOf(previewTimes?.totalSeconds ?: 0L) }
+    var exerciseSeconds by remember { mutableLongStateOf(previewTimes?.exerciseSeconds ?: 0L) }
+    var restRemaining by remember { mutableIntStateOf(if (previewTimes?.phase == WorkoutPhase.REST) 45 else 0) }
     var pendingIndex by remember { mutableIntStateOf(0) }
-    var dialog by remember { mutableStateOf<WorkoutDialog?>(null) }
+    var dialog by remember { mutableStateOf(previewTimes?.dialog) }
     var showBodyRecord by remember { mutableStateOf(false) }
     // AI Trainer 설정 조회 완료 대기
     var isWaitingForAiTrainerSettings by remember {
@@ -151,7 +169,7 @@ fun WorkoutProgressScreen(
     }
     var showDifficulty by remember { mutableStateOf(false) }
     var showAnalysis by remember { mutableStateOf(false) }
-    var showAdjustment by remember { mutableStateOf(false) }
+    var showAdjustment by remember { mutableStateOf(previewTimes?.showAdjustment == true) }
     // AI 추천 자동 적용 중복 요청 방지
     var hasAutoApplyRequested by remember {
         mutableStateOf(false)
@@ -187,8 +205,6 @@ fun WorkoutProgressScreen(
     ) {
         if (isFinishing || isWorkoutSaved) return
 
-        selectedDifficulty = difficulty
-
         val result = WorkoutSessionResult(
             totalSeconds = totalSeconds,
             exerciseSeconds =
@@ -209,25 +225,25 @@ fun WorkoutProgressScreen(
         onFinish(result)
     }
 
-    // 난이도 질문 설정에 따른 화면 이동
-    fun proceedAfterBodyRecord() {
-        showBodyRecord = false
-
-        // 설정 조회 중이거나 조회에 실패한 경우 대기
-        if (
-            isAiTrainerSettingsLoading ||
-            aiTrainerSettingsErrorMessage != null
-        ) {
+    fun startCompletion() {
+        phase = WorkoutPhase.FINISHED
+        if (isAiTrainerSettingsLoading || aiTrainerSettingsErrorMessage != null) {
             isWaitingForAiTrainerSettings = true
             return
         }
 
         isWaitingForAiTrainerSettings = false
-
         if (aiTrainerSettings.difficultyQuestionEnabled) {
             showDifficulty = true
         } else {
-            finishWithDifficulty(WorkoutDifficulty.MODERATE)
+            selectedDifficulty = WorkoutDifficulty.MODERATE
+            showBodyRecord = true
+        }
+    }
+
+    fun proceedAfterBodyRecord() {
+        if (showBodyRecord) {
+            selectedDifficulty?.let(::finishWithDifficulty)
         }
     }
 
@@ -242,16 +258,18 @@ fun WorkoutProgressScreen(
             !isAiTrainerSettingsLoading &&
             aiTrainerSettingsErrorMessage == null
         ) {
-            proceedAfterBodyRecord()
+            startCompletion()
         }
     }
 
     // 운동 화면 진입 즉시 시작. 휴식 시간도 전체 운동 시간에 포함.
     LaunchedEffect(phase, paused, currentIndex, showGuide) {
+        if (previewTimes != null) return@LaunchedEffect
         var last = SystemClock.elapsedRealtime()
         var carryMs = 0L
         while (phase != WorkoutPhase.FINISHED) {
             delay(100L)
+            if (phase == WorkoutPhase.FINISHED) break
             val now = SystemClock.elapsedRealtime()
             val elapsed = now - last
             last = now
@@ -279,6 +297,13 @@ fun WorkoutProgressScreen(
 
     // AI Trainer 설정 조회 대기 화면
     if (isWaitingForAiTrainerSettings) {
+        if (aiTrainerSettingsErrorMessage == null) {
+            AiAnalyzingScreen(
+                message = "AI Trainer 설정을 확인하고 있어요!\n" +
+                    "회원님의 설정에 맞춰 운동 결과를 준비해요."
+            )
+            return
+        }
 
         Column(
             modifier = Modifier
@@ -299,73 +324,42 @@ fun WorkoutProgressScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            if (aiTrainerSettingsErrorMessage != null) {
 
-                Text(
-                    text = "AI Trainer 설정을 불러오지 못했어요.",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray700,
-                    textAlign = TextAlign.Center
+            Text(
+                text = "AI Trainer 설정을 불러오지 못했어요.",
+                fontFamily = FitMateNumberFontFamily,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Gray700,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(WorkoutTitleDescriptionSpacing))
+
+            Text(
+                text = aiTrainerSettingsErrorMessage,
+                fontFamily = FitMateFontFamily,
+                fontSize = 13.sp,
+                color = Gray700,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            Button(
+                onClick = onRetryAiTrainerSettings,
+                enabled = !isAiTrainerSettingsLoading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Blue600
                 )
-
-                Spacer(Modifier.height(12.dp))
-
+            ) {
                 Text(
-                    text = aiTrainerSettingsErrorMessage,
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 13.sp,
-                    color = Gray700,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(24.dp))
-
-                Button(
-                    onClick = onRetryAiTrainerSettings,
-                    enabled = !isAiTrainerSettingsLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Blue600
-                    )
-                ) {
-                    Text(
-                        text = "다시 시도",
-                        fontFamily = FitMateFontFamily
-                    )
-                }
-
-            } else {
-
-                Text(
-                    text = "AI Trainer 설정을 확인하고 있어요!",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray700,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Text(
-                    text = "회원님의 설정에 맞춰 운동 결과를 준비해요.",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 13.sp,
-                    color = Gray700,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(24.dp))
-
-                CircularProgressIndicator(
-                    modifier = Modifier.size(32.dp),
-                    color = Blue600,
-                    strokeWidth = 3.dp
+                    text = "다시 시도",
+                    fontFamily = FitMateFontFamily
                 )
             }
         }
@@ -538,6 +532,7 @@ fun WorkoutProgressScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.White)
+                        .verticalScroll(rememberScrollState())
                         .padding(24.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -554,14 +549,14 @@ fun WorkoutProgressScreen(
 
                     Text(
                         text = "추천된 운동 변경사항이 없어요.",
-                        fontFamily = FitMateFontFamily,
+                        fontFamily = FitMateNumberFontFamily,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Gray700,
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(WorkoutTitleDescriptionSpacing))
 
                     Text(
                         text = "오늘의 운동 기록은 정상적으로 저장되었어요.",
@@ -595,11 +590,16 @@ fun WorkoutProgressScreen(
             // AI 추천 자동 적용 모드
             aiTrainerSettings.routineAdjustmentEnabled &&
                     aiTrainerSettings.autoApplyEnabled -> {
+                if (!isAdjustmentsApplied && applyErrorMessage == null) {
+                    AiAnalyzingScreen()
+                    return
+                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.White)
+                        .verticalScroll(rememberScrollState())
                         .padding(24.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -620,14 +620,14 @@ fun WorkoutProgressScreen(
 
                         Text(
                             text = "다음 운동 조정 완료!",
-                            fontFamily = FitMateFontFamily,
+                            fontFamily = FitMateNumberFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
                             color = Gray700,
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(WorkoutTitleDescriptionSpacing))
 
                         Text(
                             text = "오늘의 운동 기록을 바탕으로\n" +
@@ -675,14 +675,14 @@ fun WorkoutProgressScreen(
 
                         Text(
                             text = "운동 변경사항을 적용하지 못했어요.",
-                            fontFamily = FitMateFontFamily,
+                            fontFamily = FitMateNumberFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = Gray700,
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(WorkoutTitleDescriptionSpacing))
 
                         Text(
                             text = applyErrorMessage,
@@ -729,8 +729,6 @@ fun WorkoutProgressScreen(
                             )
                         }
 
-                    } else {
-                        AiAnalyzingScreen()
                     }
                 }
             }
@@ -745,7 +743,8 @@ fun WorkoutProgressScreen(
                         showAdjustment = false
                         showAnalysis = true
                     },
-                    onApplySelected = onApplyAdjustments
+                    onApplySelected = onApplyAdjustments,
+                    isApplying = isApplyingAdjustments || isAdjustmentsApplied
                 )
             }
         }
@@ -784,11 +783,7 @@ fun WorkoutProgressScreen(
                 ) {
                     showAnalysis = false
 
-                    if (aiTrainerSettings.difficultyQuestionEnabled) {
-                        showDifficulty = true
-                    } else {
-                        showBodyRecord = true
-                    }
+                    showBodyRecord = true
                 }
             },
             onNext = {
@@ -806,14 +801,14 @@ fun WorkoutProgressScreen(
     }
 
     if (showDifficulty) {
-
+        BackHandler(onBack = onBack)
         WorkoutDifficultyScreen(
-            onBack = {
+            onBack = onBack,
+            initiallySelected = selectedDifficulty,
+            onAnalyze = { difficulty ->
+                selectedDifficulty = difficulty
                 showDifficulty = false
                 showBodyRecord = true
-            },
-            onAnalyze = { difficulty ->
-                finishWithDifficulty(difficulty)
             }
         )
 
@@ -822,10 +817,17 @@ fun WorkoutProgressScreen(
 
     if (showBodyRecord) {
 
-        WorkoutBodyRecordScreen(
-            onBack = {
+        val goBack = {
+            if (aiTrainerSettings.difficultyQuestionEnabled) {
                 showBodyRecord = false
-            },
+                showDifficulty = true
+            } else {
+                onBack()
+            }
+        }
+        BackHandler(onBack = goBack)
+        WorkoutBodyRecordScreen(
+            onBack = goBack,
             onNext = { _ ->
                 proceedAfterBodyRecord()
             },
@@ -843,24 +845,12 @@ fun WorkoutProgressScreen(
     }
 
     Column(modifier = modifier.fillMaxSize().background(Color.White)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { dialog = WorkoutDialog.QUIT },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_workout_back),
-                    contentDescription = "뒤로가기",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("운동 진행", fontFamily = FitMateFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ProgressDark)
-        }
+        WorkoutTopBar(
+            title = "운동 진행",
+            onBack = { dialog = WorkoutDialog.QUIT },
+            showDivider = false
+        )
+
         // 운동 종목 탭: 선택한 탭의 하단 파란색 선은 구분선과 밀착
         Row(
             modifier = Modifier
@@ -915,318 +905,376 @@ fun WorkoutProgressScreen(
         }
         HorizontalDivider(color = ProgressBorder, thickness = 1.dp)
 
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 22.dp)
-        ) {
-            Text(exercise.name, fontFamily = FitMateFontFamily, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = ProgressDark)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                when {
-                    isCardio -> "유산소 운동 진행 중"
-                    allSetsDone -> "${exercise.sets}세트 완료"
-                    phase == WorkoutPhase.REST -> "${completed}세트 완료 · 휴식 중"
-                    else -> "${(completed + 1).coerceAtMost(exercise.sets)}세트 진행 중"
-                },
-                fontFamily = FitMateFontFamily, color = ProgressMuted, fontSize = 14.sp
-            )
-            Spacer(Modifier.height(24.dp))
+        FitHeightColumn(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 22.dp)
+            ) {
+                Text(exercise.name, fontFamily = FitMateNumberFontFamily, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = ProgressDark)
+                Spacer(Modifier.height(WorkoutTitleDescriptionSpacing))
+                Text(
+                    when {
+                        isCardio -> "유산소 운동 진행 중"
+                        allSetsDone -> "${exercise.sets}세트 완료"
+                        phase == WorkoutPhase.REST -> "${completed}세트 완료 · 휴식 중"
+                        else -> "${(completed + 1).coerceAtMost(exercise.sets)}세트 진행 중"
+                    },
+                    fontFamily = FitMateFontFamily, color = ProgressMuted, fontSize = 14.sp
+                )
+                Spacer(Modifier.height(24.dp))
 
-            if (isCardio) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .border(1.dp, ProgressBorder, RoundedCornerShape(14.dp))
-                        .padding(vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("유산소 운동 시간", fontFamily = FitMateFontFamily, color = ProgressMuted, fontSize = 14.sp)
-                    Spacer(Modifier.height(20.dp))
-                    Box(
-                        modifier = Modifier.size(230.dp).border(4.dp, ProgressBlue, CircleShape),
-                        contentAlignment = Alignment.Center
+                if (isCardio) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .border(1.dp, ProgressBorder, RoundedCornerShape(14.dp))
+                            .padding(vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(formatTime(exerciseSeconds), fontFamily = FitMateNumberFontFamily, color = ProgressBlue, fontSize = 32.sp)
-                            Spacer(Modifier.height(12.dp))
-                            ProgressPauseButton(paused = paused, onClick = { paused = !paused })
-                        }
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Text("전체 운동 시간  ${formatTime(totalSeconds)}", fontFamily = FitMateFontFamily, color = ProgressMuted, fontSize = 14.sp)
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .border(1.dp, ProgressBorder, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 49.dp, vertical = 42.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // REPS_SETS 유형은 횟수만, 기존 중량 운동은 중량 × 횟수를 표시.
-                    if (isRepsSets) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "${exercise.reps}",
-                                color = ProgressBlue,
-                                fontFamily = FitMateNumberFontFamily,
-                                fontSize = 66.sp,
-                                lineHeight = 72.sp
-                            )
-                            Text(
-                                text = "회",
-                                color = ProgressDark,
-                                fontFamily = FitMateFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
-                            )
-                        }
-                    } else {
-                        // 운동 중량 × 반복 횟수
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            // 40kg
-                            Row(
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                Text(
-                                    text = "${exercise.weightKg}",
+                        Text("유산소 운동 시간", fontFamily = FitMateFontFamily, color = ProgressMuted, fontSize = 14.sp)
+                        Spacer(Modifier.height(20.dp))
+                        val timerDiameter = 230.dp
+                        val buttonGap = 10.dp
+                        var timeHeight by remember { mutableIntStateOf(0) }
+                        // 원형 타이머
+                        Box(
+                            modifier = Modifier
+                                .size(220.dp)
+                                .border(
+                                    width = 4.dp,
                                     color = ProgressBlue,
-                                    fontFamily = FitMateNumberFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 66.sp,
-                                    lineHeight = 72.sp
+                                    shape = CircleShape
                                 )
-
-                                Text(
-                                    text = "kg",
-                                    color = ProgressDark,
-                                    fontFamily = FitMateFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                    modifier = Modifier.padding(
-                                        start = 2.dp,
-                                        bottom = 10.dp
-                                    )
-                                )
-                            }
-
-                            // ×
-                            Text(
-                                text = "×",
-                                color = ProgressMuted,
-                                fontFamily = FitMateFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 51.sp,
-                                lineHeight = 58.sp,
-                                modifier = Modifier.padding(bottom = 3.dp)
-                            )
-
-                            // 8회
-                            Row(
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                Text(
-                                    text = "${exercise.reps}",
-                                    color = ProgressBlue,
-                                    fontFamily = FitMateNumberFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 66.sp,
-                                    lineHeight = 72.sp
-                                )
-
-                                Text(
-                                    text = "회",
-                                    color = ProgressDark,
-                                    fontFamily = FitMateFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                    modifier = Modifier.padding(
-                                        start = 2.dp,
-                                        bottom = 10.dp
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(49.dp))
-
-                    // 세트 진행도: 첫 원은 왼쪽 끝, 마지막 원은 오른쪽 끝
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (exercise.sets > 1) {
-                            Box(
+                        ) {
+                            Column(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 14.dp, end = 14.dp)
-                                    .offset(y = 13.5.dp)
-                                    .height(1.dp)
-                                    .background(ProgressMuted)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            repeat(exercise.sets.coerceAtLeast(1)) { index ->
-                                val done = index < completed
-                                val current = index == completed &&
-                                        !allSetsDone && phase == WorkoutPhase.ACTIVE
-
-                                Column(
-                                    modifier = Modifier.width(28.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 74.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                // 운동 시간
+                                Box(
+                                    modifier = Modifier.height(50.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .background(
-                                                when {
-                                                    current -> ProgressBlue
-                                                    done -> ProgressMuted
-                                                    else -> Color.White
-                                                },
-                                                CircleShape
+                                    Text(
+                                        text = formatTime(exerciseSeconds),
+                                        fontFamily = FitMateNumberFontFamily,
+                                        fontSize = 44.sp,
+                                        lineHeight = 48.sp,
+                                        color = ProgressBlue,
+                                        maxLines = 1,
+                                        style = LocalTextStyle.current.copy(
+                                            platformStyle = PlatformTextStyle(
+                                                includeFontPadding = false
                                             )
-                                            .border(
-                                                1.5.dp,
-                                                if (current) ProgressBlue else ProgressMuted,
-                                                CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
+                                        )
+                                    )
+                                }
+
+                                Spacer(Modifier.height(8.dp))
+
+                                // 일시정지 및 재생 버튼
+                                ProgressPauseButton(
+                                    paused = paused,
+                                    onClick = { paused = !paused }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        Text("전체 운동 시간  |  ${formatTime(totalSeconds)}", fontFamily = FitMateFontFamily, color = ProgressMuted, fontSize = 14.sp)
+                    }
+                } else {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                                .border(1.dp, ProgressBorder, RoundedCornerShape(14.dp))
+                                .padding(
+                                horizontal = if (maxWidth < 340.dp) 24.dp else 49.dp,
+                                vertical = 42.dp
+                            ),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // REPS_SETS 유형은 횟수만, 기존 중량 운동은 중량 × 횟수를 표시.
+                            if (isRepsSets) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Bottom,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = "${exercise.reps}",
+                                        color = ProgressBlue,
+                                        fontFamily = FitMateNumberFontFamily,
+                                        fontSize = 66.sp,
+                                        lineHeight = 72.sp
+                                    )
+                                    Text(
+                                        text = "회",
+                                        color = ProgressDark,
+                                        fontFamily = FitMateFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 20.sp,
+                                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+                                    )
+                                }
+                            } else {
+                                // 운동 중량 × 반복 횟수
+                                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .widthIn(min = maxWidth),
+                                        verticalAlignment = Alignment.Bottom,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        if (done) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = "완료된 세트",
-                                                tint = Color.White,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        } else if (current) {
+                                        // 40kg
+                                        Row(
+                                            verticalAlignment = Alignment.Bottom
+                                        ) {
                                             Text(
-                                                text = "${index + 1}",
-                                                color = Color.White,
+                                                text = "${exercise.weightKg}",
+                                                color = ProgressBlue,
                                                 fontFamily = FitMateNumberFontFamily,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Normal,
+                                                fontSize = 66.sp,
+                                                lineHeight = 72.sp
+                                            )
+
+                                            Text(
+                                                text = "kg",
+                                                color = ProgressDark,
+                                                fontFamily = FitMateFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 20.sp,
+                                                modifier = Modifier.padding(
+                                                    start = 2.dp,
+                                                    bottom = 10.dp
+                                                )
+                                            )
+                                        }
+
+                                        // ×
+                                        Text(
+                                            text = "×",
+                                            color = ProgressMuted,
+                                            fontFamily = FitMateFontFamily,
+                                            fontWeight = FontWeight.Normal,
+                                            fontSize = 51.sp,
+                                            lineHeight = 58.sp,
+                                            modifier = Modifier.padding(bottom = 3.dp)
+                                        )
+
+                                        // 8회
+                                        Row(
+                                            verticalAlignment = Alignment.Bottom
+                                        ) {
+                                            Text(
+                                                text = "${exercise.reps}",
+                                                color = ProgressBlue,
+                                                fontFamily = FitMateNumberFontFamily,
+                                                fontWeight = FontWeight.Normal,
+                                                fontSize = 66.sp,
+                                                lineHeight = 72.sp
+                                            )
+
+                                            Text(
+                                                text = "회",
+                                                color = ProgressDark,
+                                                fontFamily = FitMateFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 20.sp,
+                                                modifier = Modifier.padding(
+                                                    start = 2.dp,
+                                                    bottom = 10.dp
+                                                )
                                             )
                                         }
                                     }
+                                }
+                            }
 
-                                    Spacer(Modifier.height(7.dp))
+                            Spacer(Modifier.height(49.dp))
 
-                                    Text(
-                                        text = when {
-                                            current -> "진행"
-                                            else -> "${index + 1}"
-                                        },
-                                        modifier = Modifier.requiredWidth(48.dp),
-                                        fontFamily = FitMateFontFamily,
-                                        fontSize = 12.sp,
-                                        color = if (current) ProgressBlue else ProgressMuted,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
+                            // 세트 진행도: 첫 원은 왼쪽 끝, 마지막 원은 오른쪽 끝
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val setStripWidth = 28.dp * exercise.sets.coerceAtLeast(1)
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().then(
+                                        if (setStripWidth > maxWidth) {
+                                            Modifier.horizontalScroll(rememberScrollState()).width(setStripWidth)
+                                        } else Modifier
                                     )
+                                ) {
+                                    if (exercise.sets > 1) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 14.dp, end = 14.dp)
+                                                .offset(y = 13.5.dp)
+                                                .height(1.dp)
+                                                .background(ProgressMuted)
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        repeat(exercise.sets.coerceAtLeast(1)) { index ->
+                                            val done = index < completed
+                                            val current = index == completed &&
+                                                    !allSetsDone && phase == WorkoutPhase.ACTIVE
+
+                                            Column(
+                                                modifier = Modifier.width(28.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .background(
+                                                            when {
+                                                                current -> ProgressBlue
+                                                                done -> ProgressMuted
+                                                                else -> Color.White
+                                                            },
+                                                            CircleShape
+                                                        )
+                                                        .border(
+                                                            1.5.dp,
+                                                            if (current) ProgressBlue else ProgressMuted,
+                                                            CircleShape
+                                                        ),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (done) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.Check,
+                                                            contentDescription = "완료된 세트",
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    } else if (current) {
+                                                        Text(
+                                                            text = "${index + 1}",
+                                                            color = Color.White,
+                                                            fontFamily = FitMateNumberFontFamily,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                }
+
+                                                Spacer(Modifier.height(7.dp))
+
+                                                Text(
+                                                    text = when {
+                                                        current -> "진행"
+                                                        else -> "${index + 1}"
+                                                    },
+                                                    modifier = Modifier.requiredWidth(48.dp),
+                                                    fontFamily = FitMateFontFamily,
+                                                    fontSize = 12.sp,
+                                                    color = if (current) ProgressBlue else ProgressMuted,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .border(1.dp, Color(0xFFD7E9FF), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 18.dp, vertical = 17.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(if (phase == WorkoutPhase.REST) "휴게 시간" else "운동 시간", fontFamily = FitMateFontFamily,
+                                color = ProgressMuted, fontSize = 14.sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                if (phase == WorkoutPhase.REST) formatTime(restRemaining.toLong()) else formatTime(totalSeconds),
+                                fontFamily = FitMateNumberFontFamily, color = ProgressBlue, fontSize = 32.sp, lineHeight = 38.sp
+                            )
+                        }
+                        ProgressPauseButton(paused = paused, onClick = { paused = !paused })
+                    }
                 }
+
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .border(1.dp, Color(0xFFD7E9FF), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 18.dp, vertical = 17.dp),
+                        .border(1.dp, ProgressBorder, RoundedCornerShape(12.dp))
+                        .clickable { showGuide = true }
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(if (phase == WorkoutPhase.REST) "휴게 시간" else "운동 시간", fontFamily = FitMateFontFamily,
-                            color = ProgressMuted, fontSize = 14.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            if (phase == WorkoutPhase.REST) formatTime(restRemaining.toLong()) else formatTime(totalSeconds),
-                            fontFamily = FitMateNumberFontFamily, color = ProgressBlue, fontSize = 32.sp, lineHeight = 38.sp
-                        )
-                    }
-                    ProgressPauseButton(paused = paused, onClick = { paused = !paused })
+                    // 기존 drawable 재사용: ic_workout_guide 신규 리소스 불필요
+                    Icon(painterResource(R.drawable.ic_workout_preview), contentDescription = null,
+                        tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("가이드 영상 확인하기", fontFamily = FitMateFontFamily, fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold, color = ProgressDark)
+                    Spacer(Modifier.width(10.dp))
+                    Icon(painterResource(R.drawable.ic_workout_chevron_right), contentDescription = null,
+                        tint = Color.Unspecified, modifier = Modifier.size(16.dp))
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .border(1.dp, ProgressBorder, RoundedCornerShape(12.dp))
-                    .clickable { showGuide = true }
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // 기존 drawable 재사용: ic_workout_guide 신규 리소스 불필요
-                Icon(painterResource(R.drawable.ic_workout_preview), contentDescription = null,
-                    tint = Color.Unspecified, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Text("가이드 영상 확인하기", fontFamily = FitMateFontFamily, fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold, color = ProgressDark)
-                Spacer(Modifier.width(4.dp))
-                Icon(painterResource(R.drawable.ic_workout_chevron_right), contentDescription = null,
-                    tint = Color.Unspecified, modifier = Modifier.size(16.dp))
-            }
-        }
-
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            Button(
-                onClick = {
-                    when {
-                        isCardio || allSetsDone -> {
-                            if (isLast) dialog = WorkoutDialog.FINISH else switchExercise(currentIndex + 1)
-                        }
-                        phase == WorkoutPhase.REST -> {
-                            phase = WorkoutPhase.ACTIVE
-                            exerciseSeconds = 0L
-                            paused = false
-                        }
-                        else -> {
-                            completedSets[exercise.id] = (completed + 1).coerceAtMost(exercise.sets)
-                            if (completed + 1 < exercise.sets) {
-                                phase = WorkoutPhase.REST
-                                restRemaining = exercise.restSeconds
-                                paused = false
-                            } else {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Button(
+                    onClick = {
+                        when {
+                            isCardio || allSetsDone -> {
+                                if (isLast) dialog = WorkoutDialog.FINISH else switchExercise(currentIndex + 1)
+                            }
+                            phase == WorkoutPhase.REST -> {
                                 phase = WorkoutPhase.ACTIVE
                                 exerciseSeconds = 0L
+                                paused = false
+                            }
+                            else -> {
+                                completedSets[exercise.id] = (completed + 1).coerceAtMost(exercise.sets)
+                                if (completed + 1 < exercise.sets) {
+                                    phase = WorkoutPhase.REST
+                                    restRemaining = exercise.restSeconds
+                                    paused = false
+                                } else {
+                                    phase = WorkoutPhase.ACTIVE
+                                    exerciseSeconds = 0L
+                                }
                             }
                         }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ProgressBlue)
-            ) {
-                Text(
-                    when {
-                        isCardio || allSetsDone -> if (isLast) "운동 완료" else "다음 운동"
-                        phase == WorkoutPhase.REST -> "세트 시작"
-                        else -> "세트 완료"
                     },
-                    fontFamily = FitMateNumberFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = { dialog = WorkoutDialog.QUIT },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, ProgressBorder),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = ProgressMuted)
-            ) {
-                Text("운동 그만하기", fontFamily = FitMateNumberFontFamily, fontSize = 15.sp, fontWeight = FontWeight.Normal)
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ProgressBlue)
+                ) {
+                    Text(
+                        when {
+                            isCardio || allSetsDone -> if (isLast) "운동 완료" else "다음 운동"
+                            phase == WorkoutPhase.REST -> "세트 시작"
+                            else -> "세트 완료"
+                        },
+                        fontFamily = FitMateNumberFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { dialog = WorkoutDialog.QUIT },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ProgressBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ProgressMuted)
+                ) {
+                    Text("운동 그만하기", fontFamily = FitMateNumberFontFamily, fontSize = 15.sp, fontWeight = FontWeight.Normal)
+                }
             }
         }
     }
@@ -1249,7 +1297,7 @@ fun WorkoutProgressScreen(
                 color = Color.White,
                 shadowElevation = 8.dp
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                     Text(
                         text = title,
                         fontFamily = FitMateFontFamily,
@@ -1287,8 +1335,7 @@ fun WorkoutProgressScreen(
                                 when (kind) {
                                     WorkoutDialog.NEXT -> switchExercise(pendingIndex)
                                     WorkoutDialog.QUIT, WorkoutDialog.FINISH -> {
-                                        phase = WorkoutPhase.FINISHED
-                                        showBodyRecord = true
+                                        startCompletion()
                                     }
                                 }
                             },
@@ -1332,46 +1379,33 @@ private fun WorkoutProgressGuideScreen(
     onBack: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_workout_back),
-                    contentDescription = "뒤로가기",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(24.dp)
+        WorkoutTopBar(title = "운동 가이드", onBack = onBack)
+
+        FitHeightColumn(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp, vertical = 24.dp)
+            ) {
+                Text(exercise.name, fontFamily = FitMateNumberFontFamily, fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold, color = ProgressDark)
+                Spacer(Modifier.height(WorkoutTitleDescriptionSpacing))
+                Text("올바른 자세를 확인하고 운동을 진행해주세요.",
+                    fontFamily = FitMateFontFamily, fontSize = 14.sp, color = ProgressMuted)
+                Spacer(Modifier.height(36.dp))
+                WorkoutGuideContent(
+                    guide = exercise.guide,
+                    bodyParts = exercise.bodyParts,
+                    videoUrl = exercise.videoUrl
                 )
             }
-            Spacer(Modifier.width(8.dp))
-            Text("운동 가이드", fontFamily = FitMateFontFamily, fontSize = 20.sp,
-                fontWeight = FontWeight.Bold, color = ProgressDark)
-        }
-        HorizontalDivider(color = ProgressBorder)
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-        ) {
-            Text(exercise.name, fontFamily = FitMateFontFamily, fontSize = 24.sp,
-                fontWeight = FontWeight.Bold, color = ProgressDark)
-            Spacer(Modifier.height(8.dp))
-            Text("올바른 자세를 확인하고 운동을 진행해주세요.",
-                fontFamily = FitMateFontFamily, fontSize = 14.sp, color = ProgressMuted)
-            Spacer(Modifier.height(36.dp))
-            WorkoutGuideContent(
-                guide = exercise.guide,
-                bodyParts = exercise.bodyParts,
-                videoUrl = exercise.videoUrl
-            )
-        }
-        Button(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = ProgressBlue),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("다시 운동하기", fontFamily = FitMateFontFamily, fontWeight = FontWeight.Bold)
+            Button(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = ProgressBlue),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("다시 운동하기", fontFamily = FitMateFontFamily, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -1379,4 +1413,87 @@ private fun WorkoutProgressGuideScreen(
 private fun formatTime(seconds: Long): String {
     val safe = seconds.coerceAtLeast(0L)
     return "%02d:%02d:%02d".format(safe / 3600, (safe / 60) % 60, safe % 60)
+}
+
+@Preview(name = "유산소 운동 진행", showBackground = true, showSystemUi = false, widthDp = 360, heightDp = 640)
+@Composable
+private fun CardioWorkoutProgressPreview() {
+    FitMateTheme {
+        CompositionLocalProvider(
+            LocalWorkoutPreviewTimes provides WorkoutPreviewTimes(
+                totalSeconds = 51 * 60L,
+                exerciseSeconds = 19 * 60L + 42
+            )
+        ) {
+            WorkoutProgressScreen(
+                exercises = listOf(
+                    WorkoutProgressExercise(
+                        id = 1,
+                        name = "러닝머신",
+                        sets = 1,
+                        durationSeconds = 20 * 60,
+                        baselineType = ExerciseBaselineType.DURATION
+                    )
+                )
+            )
+        }
+    }
+}
+
+private fun previewWeightExercise() =
+    WorkoutProgressExercise(1, "인클라인 덤벨프레스", weightKg = 120, reps = 12, sets = 4, guide = "등받이에 몸을 기대고 천천히 반복해요.", bodyParts = listOf("가슴", "어깨"))
+
+@Composable
+private fun ProgressStatePreview(phase: WorkoutPhase = WorkoutPhase.ACTIVE, dialog: WorkoutDialog? = null) {
+    FitMateTheme {
+        CompositionLocalProvider(LocalWorkoutPreviewTimes provides WorkoutPreviewTimes(1560, 77, phase, dialog)) {
+            WorkoutProgressScreen(exercises = listOf(previewWeightExercise()))
+        }
+    }
+}
+
+@Preview(name = "운동 진행 — 중량 운동", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun StrengthWorkoutProgressPreview() = ProgressStatePreview()
+
+@Preview(name = "운동 진행 — 휴식", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun RestWorkoutProgressPreview() = ProgressStatePreview(phase = WorkoutPhase.REST)
+
+@Preview(name = "운동 가이드", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun WorkoutGuidePreview() {
+    FitMateTheme { WorkoutProgressGuideScreen(previewWeightExercise(), onBack = {}) }
+}
+
+@Preview(name = "다음 운동 확인", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun NextExerciseDialogPreview() = ProgressStatePreview(dialog = WorkoutDialog.NEXT)
+
+@Preview(name = "운동 종료 확인", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun QuitWorkoutDialogPreview() = ProgressStatePreview(dialog = WorkoutDialog.QUIT)
+
+@Preview(name = "운동 완료 확인", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun FinishWorkoutDialogPreview() = ProgressStatePreview(dialog = WorkoutDialog.FINISH)
+
+@Preview(name = "AI 추천 자동 적용 완료", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun AutoAdjustmentCompletePreview() {
+    FitMateTheme {
+        val values = com.fitmate.domain.model.WorkoutAdjustmentValues(15, 10, 3, null)
+        val item = com.fitmate.domain.model.WorkoutAdjustmentExercise(
+            1L, "덤벨프레스", "WEIGHT_REPS_SETS", values, values.copy(weightKg = 17), emptyList(), ""
+        )
+        CompositionLocalProvider(LocalWorkoutPreviewTimes provides WorkoutPreviewTimes(1560, 77, showAdjustment = true)) {
+            WorkoutProgressScreen(
+                exercises = listOf(previewWeightExercise()),
+                isWorkoutSaved = true,
+                recommendation = WorkoutAdjustmentRecommendation(1L, listOf(item)),
+                aiTrainerSettings = AiTrainerSettings(autoApplyEnabled = true),
+                isAdjustmentsApplied = true
+            )
+        }
+    }
 }
