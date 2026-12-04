@@ -39,13 +39,13 @@ internal fun PrimaryGoal.toUiLabel(): String =
             "체지방 감량"
 
         PrimaryGoal.MUSCLE_GAIN ->
-            "근육량 증가"
+            "근육 성장"
 
         PrimaryGoal.STRENGTH_GAIN ->
             "근력 향상"
 
         PrimaryGoal.BODY_RECOMPOSITION ->
-            "체형 개선"
+            "신체 재구성"
 
         PrimaryGoal.FITNESS_IMPROVEMENT ->
             "체력 향상"
@@ -58,29 +58,29 @@ internal fun PrimaryGoal.toUiLabel(): String =
 internal fun PrimaryGoal.toProfileDescription(): String =
     when (this) {
         PrimaryGoal.FAT_LOSS ->
-            "체지방을 줄이고 싶어요"
+            "체지방을 줄이고 더 가벼운 몸을 만들어요"
 
         PrimaryGoal.MUSCLE_GAIN ->
-            "근육을 키우고 싶어요"
+            "근육량과 운동 볼륨을 늘려요"
 
         PrimaryGoal.STRENGTH_GAIN ->
-            "더 높은 중량을 들고 싶어요"
+            "주요 운동의 수행 능력과 중량을 높여요"
 
         PrimaryGoal.BODY_RECOMPOSITION ->
-            "체지방을 줄이고 근육을 늘리고 싶어요"
+            "근육은 유지하거나 늘리고 체지방은 줄여요"
 
         PrimaryGoal.FITNESS_IMPROVEMENT ->
-            "전반적인 체력을 높이고 싶어요"
+            "심폐지구력과 전반적인 운동 능력을 높여요"
 
         PrimaryGoal.HABIT_FORMATION ->
-            "건강한 운동 습관을 만들고 싶어요"
+            "무리하지 않고 꾸준한 운동 습관을 만들어요"
     }
 
 // 운동 방법
 internal fun GoalStrategy.toUiLabel(): String =
     when (this) {
         GoalStrategy.FAT_LOSS_STRENGTH_FOCUS ->
-            "근력 운동 중심"
+            "웨이트 중심"
 
         GoalStrategy.FAT_LOSS_CARDIO_FOCUS ->
             "유산소 중심"
@@ -141,7 +141,7 @@ internal fun GoalStrategy.toUiLabel(): String =
 internal fun GoalStrategy.toProfileDescription(): String =
     when (this) {
         GoalStrategy.FAT_LOSS_STRENGTH_FOCUS ->
-            "웨이트 운동 비중을 높여요"
+            "근력 운동 비중을 높여요"
 
         GoalStrategy.FAT_LOSS_CARDIO_FOCUS ->
             "러닝·사이클 등 유산소 비중을 높여요"
