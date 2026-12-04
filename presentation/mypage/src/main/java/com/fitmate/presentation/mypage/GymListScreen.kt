@@ -2,7 +2,6 @@ package com.fitmate.presentation.mypage
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,10 +10,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,8 +25,7 @@ import com.fitmate.presentation.designsystem.R
 data class GymInfo(
     val id: Long,
     val name: String,
-    val equipment: List<String>,
-    val isFavorite: Boolean = false
+    val equipment: List<String>
 )
 
 @Composable
@@ -43,8 +37,7 @@ fun GymListScreen(
     onRetry: () -> Unit = {},
     onBack: () -> Unit = {},
     onEditGym: (Long) -> Unit = {},
-    onAddGym: () -> Unit = {},
-    onToggleFavorite: ((Long) -> Unit)? = null
+    onAddGym: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -128,23 +121,11 @@ fun GymListScreen(
                 }
             }
 
-            // 즐겨찾기한 헬스장을 상단에 배치
-            gyms.sortedWith(
-                compareByDescending<GymInfo> {
-                    it.isFavorite
-                }
-            ).forEach { gym ->
-
+            gyms.forEach { gym ->
                 GymListCard(
                     gym = gym,
                     enabled = !isSaving && !isLoading,
-                    onEdit = {
-                        onEditGym(gym.id)
-                    },
-                    onToggleFavorite =
-                        onToggleFavorite?.let { callback ->
-                            { callback(gym.id) }
-                        }
+                    onEdit = { onEditGym(gym.id) }
                 )
             }
 
@@ -217,8 +198,7 @@ fun GymListScreen(
 private fun GymListCard(
     gym: GymInfo,
     enabled: Boolean = true,
-    onEdit: () -> Unit,
-    onToggleFavorite: (() -> Unit)? = null
+    onEdit: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -235,54 +215,16 @@ private fun GymListCard(
                 horizontalArrangement =
                     Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment =
-                        Alignment.CenterVertically,
-                    horizontalArrangement =
-                        Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = gym.name,
-                        modifier = Modifier.weight(
-                            weight = 1f,
-                            fill = false
-                        ),
-                        fontFamily = FitMateFontFamily,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Gray900,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    // 헬스장 즐겨찾기
-                    Icon(
-                        painter = painterResource(
-                            if (gym.isFavorite) {
-                                R.drawable.ic_mypage_star_filled
-                            } else {
-                                R.drawable.ic_mypage_star_outline
-                            }
-                        ),
-                        contentDescription =
-                            if (gym.isFavorite) {
-                                "즐겨찾기 해제"
-                            } else {
-                                "즐겨찾기 설정"
-                            },
-                        tint = Color.Unspecified,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clickable(
-                                enabled = enabled &&
-                                        onToggleFavorite != null,
-                                onClick = {
-                                    onToggleFavorite?.invoke()
-                                }
-                            )
-                    )
-                }
+                Text(
+                    text = gym.name,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    fontFamily = FitMateFontFamily,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Gray900,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
                 Surface(
                     onClick = onEdit,
@@ -403,63 +345,45 @@ private fun GymEquipmentChip(
 private fun GymListScreenPreview() {
     FitMateTheme {
 
-        var gyms by remember {
-            mutableStateOf(
-                listOf(
-                    GymInfo(
-                        id = 1L,
-                        name = "FitGym",
-                        equipment = listOf(
-                            "케이블 머신",
-                            "백 익스텐션 머신",
-                            "바벨",
-                            "케틀벨",
-                            "벤치",
-                            "랫풀다운",
-                            "레그 프레스",
-                            "러닝머신",
-                            "실내 자전거",
-                            "스텝박스",
-                            "케이블",
-                            "스쿼트 랙"
-                        ),
-                        isFavorite = true
-                    ),
-                    GymInfo(
-                        id = 2L,
-                        name = "벨네피트니스센터",
-                        equipment = listOf(
-                            "덤벨",
-                            "바벨",
-                            "EZ바",
-                            "케틀벨",
-                            "벤치",
-                            "랫풀다운",
-                            "레그 프레스",
-                            "러닝머신",
-                            "실내 자전거",
-                            "스텝박스",
-                            "케이블",
-                            "스쿼트 랙"
-                        )
+        GymListScreen(
+            gyms = listOf(
+                GymInfo(
+                    id = 1L,
+                    name = "FitGym",
+                    equipment = listOf(
+                        "케이블 머신",
+                        "백 익스텐션 머신",
+                        "바벨",
+                        "케틀벨",
+                        "벤치",
+                        "랫풀다운",
+                        "레그 프레스",
+                        "러닝머신",
+                        "실내 자전거",
+                        "스텝박스",
+                        "케이블",
+                        "스쿼트 랙"
+                    )
+                ),
+                GymInfo(
+                    id = 2L,
+                    name = "벨네피트니스센터",
+                    equipment = listOf(
+                        "덤벨",
+                        "바벨",
+                        "EZ바",
+                        "케틀벨",
+                        "벤치",
+                        "랫풀다운",
+                        "레그 프레스",
+                        "러닝머신",
+                        "실내 자전거",
+                        "스텝박스",
+                        "케이블",
+                        "스쿼트 랙"
                     )
                 )
             )
-        }
-
-        GymListScreen(
-            gyms = gyms,
-            onToggleFavorite = { gymId ->
-                gyms = gyms.map { gym ->
-                    if (gym.id == gymId) {
-                        gym.copy(
-                            isFavorite = !gym.isFavorite
-                        )
-                    } else {
-                        gym
-                    }
-                }
-            }
         )
     }
 }

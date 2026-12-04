@@ -1891,6 +1891,7 @@ fun FitMateNavHost() {
 
                 MyPageScreen(
                     member = state.member,
+                    workoutEnvironments = state.workoutEnvironments,
                     isLoading = state.isMemberLoading,
                     errorMessage = state.memberErrorMessage,
                     onRetry = viewModel::loadMember,
@@ -2210,8 +2211,7 @@ fun FitMateNavHost() {
                             name = environment.gymName.orEmpty(),
                             equipment = environment.equipmentCodes.map { code ->
                                 equipmentNames[code] ?: code
-                            },
-                            isFavorite = environment.id in state.favoriteGymIds
+                            }
                         )
                     }
 
@@ -2253,14 +2253,6 @@ fun FitMateNavHost() {
 
                     onAddGym = {
                         navController.navigate("mypage_gym_add")
-                    },
-
-                    onToggleFavorite = if (state.member != null) {
-                        { gymId ->
-                            viewModel.toggleGymFavorite(gymId)
-                        }
-                    } else {
-                        null
                     }
                 )
             }

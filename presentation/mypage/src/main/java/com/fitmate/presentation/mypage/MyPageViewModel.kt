@@ -6,7 +6,6 @@ import com.fitmate.domain.model.*
 import com.fitmate.domain.repository.AuthRepository
 import com.fitmate.domain.repository.CatalogRepository
 import com.fitmate.domain.repository.MemberRepository
-import com.fitmate.domain.repository.GymFavoriteRepository
 import kotlinx.coroutines.Job
 import com.fitmate.domain.model.AiTrainerSettings
 import com.fitmate.domain.repository.AiTrainerSettingsRepository
@@ -27,8 +26,6 @@ import javax.inject.Inject
 data class MyPageUiState(
     val member: MemberInfo? = null,
     val workoutEnvironments: MemberWorkoutEnvironments? = null,
-
-    val favoriteGymIds: Set<Long> = emptySet(),
 
     val equipmentsByLocation: Map<ExerciseLocation, List<Equipment>> =
         emptyMap(),
@@ -70,7 +67,6 @@ class MyPageViewModel @Inject constructor(
     private val memberRepository: MemberRepository,
     private val catalogRepository: CatalogRepository,
     private val authRepository: AuthRepository,
-    private val gymFavoriteRepository: GymFavoriteRepository,
     private val aiTrainerSettingsRepository: AiTrainerSettingsRepository,
     private val integrationSettingsRepository: IntegrationSettingsRepository,
     private val watchRepository: WatchRepository
@@ -80,9 +76,6 @@ class MyPageViewModel @Inject constructor(
 
     val uiState: StateFlow<MyPageUiState> =
         _uiState.asStateFlow()
-
-    private var favoriteJob: Job? = null
-    private var observedMemberId: Long? = null
 
     private var aiTrainerSettingsJob: Job? = null
     private var aiTrainerSettingsMemberId: Long? = null
@@ -132,7 +125,6 @@ class MyPageViewModel @Inject constructor(
                         )
                     }
 
-                    observeGymFavorites(member.id.toLong())
                     observeAiTrainerSettings(member.id.toLong())
                     observeIntegrationSettings(member.id.toLong())
                 }
@@ -520,75 +512,6 @@ class MyPageViewModel @Inject constructor(
     }
 
     // ========================================
-    // 헬스장 즐겨찾기 관리
-    // ========================================
-
-    private fun observeGymFavorites(memberId: Long) {
-
-        if (observedMemberId == memberId &&
-            favoriteJob?.isActive == true
-        ) {
-            return
-        }
-
-        favoriteJob?.cancel()
-        observedMemberId = memberId
-
-        _uiState.update {
-            it.copy(favoriteGymIds = emptySet())
-        }
-
-        favoriteJob = viewModelScope.launch {
-            try {
-                gymFavoriteRepository
-                    .observeFavorites(memberId)
-                    .collect { favoriteIds ->
-
-                        _uiState.update {
-                            it.copy(
-                                favoriteGymIds = favoriteIds
-                            )
-                        }
-                    }
-
-            } catch (error: CancellationException) {
-                throw error
-
-            } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        actionErrorMessage =
-                            "즐겨찾기를 불러오지 못했어요."
-                    )
-                }
-            }
-        }
-    }
-
-    fun toggleGymFavorite(gymId: Long) {
-
-        val memberId = _uiState.value.member
-            ?.id
-            ?.toLong()
-            ?: return
-
-        if (_uiState.value.isSessionEnded) return
-
-        executeSave(
-            fallbackMessage = "즐겨찾기 저장에 실패했어요.",
-            action = {
-                gymFavoriteRepository.toggleFavorite(
-                    memberId = memberId,
-                    gymId = gymId
-                )
-
-                Result.success(Unit)
-            },
-            onSuccess = {}
-        )
-    }
-
-    // ========================================
     // 9. 로그아웃
     // ========================================
 
@@ -625,9 +548,6 @@ class MyPageViewModel @Inject constructor(
         val memberId = _uiState.value.member
             ?.id
             ?.toLong()
-
-        favoriteJob?.cancel()
-        observedMemberId = null
 
         _uiState.update {
             it.copy(isSaving = true)
@@ -688,11 +608,6 @@ class MyPageViewModel @Inject constructor(
     }
 
     private fun finishSession() {
-
-        // 헬스장 즐겨찾기 조회 중단
-        favoriteJob?.cancel()
-        favoriteJob = null
-        observedMemberId = null
 
         // AI Trainer 설정 조회 중단
         aiTrainerSettingsJob?.cancel()
