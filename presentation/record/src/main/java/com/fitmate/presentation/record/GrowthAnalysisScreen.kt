@@ -1,10 +1,13 @@
 package com.fitmate.presentation.record
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,20 +18,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.fitmate.domain.model.BodyCompositionGrowth
 import com.fitmate.domain.model.GrowthExercise
 import com.fitmate.presentation.designsystem.R
@@ -319,6 +322,11 @@ fun GrowthAnalysisContent(
         )
     }
 
+    // 현재 선택된 운동을 제외한 드롭다운 목록
+    val availableExercises = exercises.filter {
+        it.exerciseId != currentExercise?.exerciseId
+    }
+
     // 선택한 운동과 조회 결과의 ID가 일치할 때만 사용
     val exerciseGrowth = uiState.exerciseGrowth
         ?.takeIf {
@@ -355,225 +363,270 @@ fun GrowthAnalysisContent(
             ?.roundToInt()
     }
 
-    Column(
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    var viewportTop by remember { mutableFloatStateOf(0f) }
+    var viewportHeight by remember { mutableIntStateOf(0) }
+    var exerciseButtonBottom by remember { mutableFloatStateOf(0f) }
+
+    BackHandler(enabled = expanded) { expanded = false }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
+            .clipToBounds()
+            .onGloballyPositioned { coordinates ->
+                viewportTop = coordinates.positionInRoot().y
+                viewportHeight = coordinates.size.height
+            }
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 24.dp)
+        ) {
 
-        Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
 
-        // ========================================
-        // 신체 정보
-        // ========================================
+            // ========================================
+            // 신체 정보
+            // ========================================
 
-        Text(
-            text = "신체 정보",
-            style = recordStyle(
-                size = 14,
-                bold = true
-            ),
-            color = Color.Black
-        )
+            Text(
+                text = "신체 정보",
+                style = recordStyle(
+                    size = 14,
+                    bold = true
+                ),
+                color = Color.Black
+            )
 
-        Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(12.dp))
 
-        // 기존 BodyMetricCard 4개 유지
-        metrics.chunked(2)
-            .forEachIndexed { rowIndex, pair ->
+            // 기존 BodyMetricCard 4개 유지
+            metrics.chunked(2)
+                .forEachIndexed { rowIndex, pair ->
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(14.dp)
-                ) {
-
-                    pair.forEachIndexed { index, metric ->
-
-                        val position = rowIndex * 2 + index
-
-                        BodyMetricCard(
-                            label = metric.label,
-                            value = metric.value,
-                            unit = metric.unit,
-                            caption = if (
-                                metric.measuredDate != null
-                            ) {
-                                "최근 측정"
-                            } else {
-                                "측정 기록 없음"
-                            },
-                            selected =
-                                selectedMetric == position,
-                            onClick = {
-                                selectedMetric = position
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                if (rowIndex == 0) {
-                    Spacer(Modifier.height(12.dp))
-                }
-            }
-
-        Spacer(Modifier.height(28.dp))
-
-        // ========================================
-        // 신체 변화 그래프
-        // ========================================
-
-        Text(
-            text = "${currentMetric.label} 변화(${currentMetric.unit})",
-            style = recordStyle(
-                size = 14,
-                bold = true
-            ),
-            color = Color.Black
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        DualLineChartCard(
-            highest = currentMetric.highest,
-            lowest = currentMetric.lowest,
-            months = monthLabels
-        )
-
-        ChartPeriodLabel()
-
-        Spacer(Modifier.height(28.dp))
-
-        // ========================================
-        // 운동 성장
-        // ========================================
-
-        Text(
-            text = "운동 성장(kg)",
-            style = recordStyle(
-                size = 14,
-                bold = true
-            ),
-            color = Color.Black
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        // 실제 운동 목록 드롭다운
-        ExerciseDropdown(
-            selectedExercise =
-                currentExercise?.exerciseName
-                    ?: "운동 기록 없음",
-
-            exercises = exercises,
-
-            expanded = expanded,
-
-            onExpandedChange = {
-                expanded = it
-            },
-
-            onExerciseSelected = { exercise ->
-
-                selectedExerciseId =
-                    exercise.exerciseId
-
-                expanded = false
-
-                onExerciseSelected(
-                    exercise.exerciseId
-                )
-            }
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        when {
-
-            // 운동별 성장 기록 로딩
-            uiState.isExerciseGrowthLoading -> {
-
-                FitMateSkeleton(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(216.dp)
-                )
-            }
-
-            // 운동별 성장 기록 조회 실패
-            uiState.exerciseGrowthErrorMessage != null -> {
-
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(216.dp),
-                    color = White,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        BorderDefault
-                    )
-                ) {
-
-                    Box(
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            Arrangement.spacedBy(14.dp)
                     ) {
 
-                        GrowthErrorContent(
-                            message =
-                                uiState.exerciseGrowthErrorMessage,
+                        pair.forEachIndexed { index, metric ->
 
-                            onRetry = {
+                            val position = rowIndex * 2 + index
 
-                                currentExercise
-                                    ?.exerciseId
-                                    ?.let(onExerciseSelected)
-                            }
-                        )
+                            BodyMetricCard(
+                                label = metric.label,
+                                value = metric.value,
+                                unit = metric.unit,
+                                caption = if (
+                                    metric.measuredDate != null
+                                ) {
+                                    "최근 측정"
+                                } else {
+                                    "측정 기록 없음"
+                                },
+                                selected =
+                                    selectedMetric == position,
+                                onClick = {
+                                    selectedMetric = position
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
+
+                    if (rowIndex == 0) {
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+
+            Spacer(Modifier.height(28.dp))
+
+            // ========================================
+            // 신체 변화 그래프
+            // ========================================
+
+            Text(
+                text = "${currentMetric.label} 변화(${currentMetric.unit})",
+                style = recordStyle(
+                    size = 14,
+                    bold = true
+                ),
+                color = Color.Black
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            DualLineChartCard(
+                highest = currentMetric.highest,
+                lowest = currentMetric.lowest,
+                months = monthLabels
+            )
+
+            ChartPeriodLabel()
+
+            Spacer(Modifier.height(28.dp))
+
+            // ========================================
+            // 운동 성장
+            // ========================================
+
+            Text(
+                text = "운동 성장(kg)",
+                style = recordStyle(
+                    size = 14,
+                    bold = true
+                ),
+                color = Color.Black
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // 실제 운동 목록 드롭다운
+            ExerciseDropdown(
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    exerciseButtonBottom = coordinates.positionInRoot().y + coordinates.size.height
+                },
+                selectedExercise =
+                    currentExercise?.exerciseName
+                        ?: "운동 기록 없음",
+
+                enabled = availableExercises.isNotEmpty(),
+
+                expanded = expanded,
+
+                onClick = { expanded = !expanded }
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            when {
+
+                // 운동별 성장 기록 로딩
+                uiState.isExerciseGrowthLoading -> {
+
+                    FitMateSkeleton(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(216.dp)
+                    )
+                }
+
+                // 운동별 성장 기록 조회 실패
+                uiState.exerciseGrowthErrorMessage != null -> {
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(216.dp),
+                        color = White,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            BorderDefault
+                        )
+                    ) {
+
+                        Box(
+                            contentAlignment = Alignment.Center
+                        ) {
+
+                            GrowthErrorContent(
+                                message =
+                                    uiState.exerciseGrowthErrorMessage,
+
+                                onRetry = {
+
+                                    currentExercise
+                                        ?.exerciseId
+                                        ?.let(onExerciseSelected)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // 선택 운동의 실제 최고/최저 중량
+                else -> {
+
+                    DualLineChartCard(
+                        highest = exerciseHighest,
+                        lowest = exerciseLowest,
+                        months = monthLabels
+                    )
                 }
             }
 
-            // 선택 운동의 실제 최고/최저 중량
-            else -> {
+            ChartPeriodLabel()
 
-                DualLineChartCard(
-                    highest = exerciseHighest,
-                    lowest = exerciseLowest,
-                    months = monthLabels
+            Spacer(Modifier.height(28.dp))
+
+            // ========================================
+            // 출석률
+            // ========================================
+
+            Text(
+                text = "출석률",
+                style = recordStyle(
+                    size = 14,
+                    bold = true
+                ),
+                color = Color.Black
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            AttendanceChartCard(
+                values = attendanceRates,
+                months = monthLabels
+            )
+
+            ChartPeriodLabel()
+
+            Spacer(Modifier.height(23.dp))
+        }
+
+        if (expanded && exercises.isNotEmpty()) {
+            val menuTop = (exerciseButtonBottom - viewportTop)
+                .roundToInt() - with(density) { 1.dp.roundToPx() }
+            val availableHeight = with(density) { (viewportHeight - menuTop).toDp() }
+
+            LaunchedEffect(Unit) {
+                if (availableHeight < ExerciseDropdownItemHeight) {
+                    val targetHeight = ExerciseDropdownItemHeight * minOf(exercises.size, 3)
+                    scrollState.animateScrollBy(
+                        with(density) { (targetHeight - availableHeight).toPx() }
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { expanded = false })
+                    }
+            )
+
+            if (availableHeight > 0.dp) {
+                ExerciseDropdownMenu(
+                    modifier = Modifier
+                        .offset { IntOffset(0, menuTop) }
+                        .padding(horizontal = 24.dp)
+                        .heightIn(max = minOf(320.dp, availableHeight)),
+                    exercises = exercises,
+                    onExerciseSelected = { exercise ->
+                        selectedExerciseId = exercise.exerciseId
+                        expanded = false
+                        onExerciseSelected(exercise.exerciseId)
+                    }
                 )
             }
         }
-
-        ChartPeriodLabel()
-
-        Spacer(Modifier.height(28.dp))
-
-        // ========================================
-        // 출석률
-        // ========================================
-
-        Text(
-            text = "출석률",
-            style = recordStyle(
-                size = 14,
-                bold = true
-            ),
-            color = Color.Black
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        AttendanceChartCard(
-            values = attendanceRates,
-            months = monthLabels
-        )
-
-        ChartPeriodLabel()
-
-        Spacer(Modifier.height(23.dp))
     }
 }
 
@@ -992,194 +1045,87 @@ private fun AttendanceChartCard(
 // 9. 운동 선택 드롭다운
 // ========================================
 
+private val ExerciseDropdownItemHeight = 64.dp
+
 @Composable
 private fun ExerciseDropdown(
+    modifier: Modifier = Modifier,
     selectedExercise: String,
-    exercises: List<GrowthExercise>,
+    enabled: Boolean,
     expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onExerciseSelected: (GrowthExercise) -> Unit
+    onClick: () -> Unit
 ) {
-
-    var buttonSize by remember {
-        mutableStateOf(IntSize.Zero)
+    val shape = if (expanded) {
+        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+    } else {
+        RoundedCornerShape(14.dp)
     }
 
-    val density = LocalDensity.current
-
-    val closedShape =
-        RoundedCornerShape(14.dp)
-
-    val openedButtonShape =
-        RoundedCornerShape(
-            topStart = 14.dp,
-            topEnd = 14.dp,
-            bottomStart = 0.dp,
-            bottomEnd = 0.dp
-        )
-
-    val openedListShape =
-        RoundedCornerShape(
-            topStart = 0.dp,
-            topEnd = 0.dp,
-            bottomStart = 14.dp,
-            bottomEnd = 14.dp
-        )
-
-    Box(
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .clip(shape)
+            .background(White)
+            .border(1.dp, BorderDefault, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        Text(
+            text = selectedExercise,
+            style = recordStyle(size = 16, bold = true),
+            color = if (enabled) Gray900 else Gray500,
+            modifier = Modifier.weight(1f),
+            maxLines = 1
+        )
 
-        // 드롭다운 버튼
-        Row(
+        Icon(
+            painter = painterResource(id = R.drawable.ic_record_dropdown_arrow),
+            contentDescription = if (expanded) "운동 목록 닫기" else "운동 목록 열기",
+            tint = if (enabled) Color.Unspecified else Gray200,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-                .onSizeChanged {
-                    buttonSize = it
-                }
-                .clip(
-                    if (expanded) {
-                        openedButtonShape
-                    } else {
-                        closedShape
-                    }
-                )
-                .background(White)
-                .border(
-                    width = 1.dp,
-                    color = BorderDefault,
-                    shape = if (expanded) {
-                        openedButtonShape
-                    } else {
-                        closedShape
-                    }
-                )
-                .clickable(
-                    enabled = exercises.isNotEmpty()
-                ) {
-                    onExpandedChange(!expanded)
-                }
-                .padding(horizontal = 24.dp),
-            verticalAlignment =
-                Alignment.CenterVertically,
-            horizontalArrangement =
-                Arrangement.SpaceBetween
-        ) {
+                .size(24.dp)
+                .rotate(if (expanded) 180f else 0f)
+        )
+    }
+}
 
-            Text(
-                text = selectedExercise,
-                style = recordStyle(
-                    size = 16,
-                    bold = true
-                ),
-                color = if (exercises.isEmpty()) {
-                    Gray500
-                } else {
-                    Gray900
-                },
-                modifier = Modifier.weight(1f),
-                maxLines = 1
-            )
+@Composable
+private fun ExerciseDropdownMenu(
+    modifier: Modifier = Modifier,
+    exercises: List<GrowthExercise>,
+    onExerciseSelected: (GrowthExercise) -> Unit
+) {
+    val shape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
 
-            Icon(
-                painter = painterResource(
-                    id = R.drawable.ic_record_dropdown_arrow
-                ),
-                contentDescription = if (expanded) {
-                    "운동 목록 닫기"
-                } else {
-                    "운동 목록 열기"
-                },
-                tint = if (exercises.isEmpty()) {
-                    Gray200
-                } else {
-                    Color.Unspecified
-                },
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(White)
+            .border(1.dp, BorderDefault, shape)
+            .verticalScroll(rememberScrollState())
+    ) {
+        exercises.forEachIndexed { index, exercise ->
+            Row(
                 modifier = Modifier
-                    .size(24.dp)
-                    .rotate(
-                        if (expanded) 180f else 0f
-                    )
-            )
-        }
-
-        // 차트 위에 겹쳐 표시되는 운동 목록
-        if (
-            expanded &&
-            buttonSize.width > 0 &&
-            exercises.isNotEmpty()
-        ) {
-
-            Popup(
-                alignment = Alignment.TopStart,
-                offset = IntOffset(
-                    x = 0,
-                    y = buttonSize.height - with(density) {
-                        1.dp.roundToPx()
-                    }
-                ),
-                onDismissRequest = {
-                    onExpandedChange(false)
-                },
-                properties = PopupProperties(
-                    focusable = true,
-                    dismissOnBackPress = true,
-                    dismissOnClickOutside = true
-                )
+                    .fillMaxWidth()
+                    .height(ExerciseDropdownItemHeight)
+                    .clickable { onExerciseSelected(exercise) }
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Text(
+                    text = exercise.exerciseName,
+                    style = recordStyle(16),
+                    color = Gray900
+                )
+            }
 
-                Column(
-                    modifier = Modifier
-                        .width(
-                            with(density) {
-                                buttonSize.width.toDp()
-                            }
-                        )
-                        .heightIn(max = 320.dp)
-                        .clip(openedListShape)
-                        .background(White)
-                        .border(
-                            width = 1.dp,
-                            color = BorderDefault,
-                            shape = openedListShape
-                        )
-                        .verticalScroll(
-                            rememberScrollState()
-                        )
-                ) {
-
-                    exercises.forEachIndexed {
-                            index, exercise ->
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .clickable {
-                                    onExerciseSelected(exercise)
-                                }
-                                .padding(horizontal = 24.dp),
-                            verticalAlignment =
-                                Alignment.CenterVertically
-                        ) {
-
-                            Text(
-                                text = exercise.exerciseName,
-                                style = recordStyle(16),
-                                color = Gray900
-                            )
-                        }
-
-                        if (index != exercises.lastIndex) {
-
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = Gray200
-                            )
-                        }
-                    }
-                }
+            if (index != exercises.lastIndex) {
+                HorizontalDivider(thickness = 1.dp, color = Gray200)
             }
         }
     }
