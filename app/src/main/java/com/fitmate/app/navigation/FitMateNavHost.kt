@@ -132,6 +132,7 @@ import com.fitmate.presentation.workout.today.toKoreanMuscleName
 import com.fitmate.presentation.workout.today.toUiState
 import com.fitmate.presentation.workout.session.WorkoutSessionViewModel
 import com.fitmate.presentation.workout.result.WorkoutAnalysisViewModel
+import com.fitmate.presentation.workout.session.WorkoutDifficulty
 import com.fitmate.presentation.workout.session.WorkoutSessionResult
 import com.fitmate.domain.model.FinishWorkout
 import com.fitmate.domain.model.FinishWorkoutExercise
@@ -1822,6 +1823,17 @@ fun FitMateNavHost() {
                 val analysis = uiState.analysis
 
                 WorkoutAnalysisScreen(
+                    title = analysis?.startedAt?.let { timestamp ->
+                        runCatching { java.time.LocalDate.parse(timestamp.substringBefore('T').substringBefore(' ')) }
+                            .getOrNull()?.format(DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN))
+                    } ?: "운동 기록",
+                    reportedDifficulty = analysis?.perceivedDifficulty?.let { value ->
+                        // APPROPRIATE와 NEAR_LIMIT은 기본값이나 워치 자동 판정에도 사용된다.
+                        WorkoutDifficulty.entries.firstOrNull {
+                            it.apiValue == value &&
+                                it != WorkoutDifficulty.MODERATE && it != WorkoutDifficulty.HARD
+                        }
+                    },
 
                     // 실제 수행한 운동 목록
                     items = analysis
