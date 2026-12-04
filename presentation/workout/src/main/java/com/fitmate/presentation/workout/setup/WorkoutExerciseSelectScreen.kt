@@ -1,6 +1,7 @@
 package com.fitmate.presentation.workout.setup
 
 import androidx.compose.foundation.background
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
@@ -82,30 +82,10 @@ fun WorkoutExerciseSelectScreen(
             .fillMaxSize()
             .background(White)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 20.dp,
-                    end = 32.dp,
-                    top = 16.dp,
-                    bottom = 12.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "뒤로가기",
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable { onBack() },
-                tint = TextPrimary
-            )
-
+        WorkoutTopBar(onBack = onBack, showDivider = false) {
             Row(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .height(48.dp)
                     .border(
                         1.dp,
@@ -283,28 +263,27 @@ fun WorkoutExerciseSelectScreen(
                     }
                 }
             }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(White)
-                .padding(
-                    start = 24.dp,
-                    end = 24.dp,
-                    top = 14.dp,
-                    bottom = 24.dp
-                )
-        ) {
-            PrimaryWorkoutButton(
-                label = buttonLabel
-                    ?: "선택한 운동 설정하기 (${selectedIds.size})",
-                onClick = {
-                    onNext(
-                        exercises.filter { it.id in selectedIds }
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(White)
+                        .padding(
+                            top = 14.dp,
+                            bottom = 24.dp
+                        )
+                ) {
+                    PrimaryWorkoutButton(
+                        label = buttonLabel
+                            ?: "선택한 운동 설정하기 (${selectedIds.size})",
+                        onClick = {
+                            onNext(
+                                exercises.filter { it.id in selectedIds }
+                            )
+                        }
                     )
                 }
-            )
+            }
         }
     }
 }

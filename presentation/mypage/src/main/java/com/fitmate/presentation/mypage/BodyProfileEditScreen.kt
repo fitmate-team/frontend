@@ -2,6 +2,7 @@
 package com.fitmate.presentation.mypage
 
 import androidx.compose.foundation.BorderStroke
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -167,310 +167,243 @@ fun BodyProfileEditScreen(
             }
         )
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(top = 24.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        FitHeightColumn(Modifier.weight(1f).imePadding()) {
+            Column(
+                modifier = Modifier
 
-            // 1. 기본 정보
-            ProfileAccordionCard(
-                title = "기본 정보",
-                summary = "${gender.toUiLabel()} · ${age}세 · ${height}cm",
-                iconRes = R.drawable.ic_mypage_profile,
-                expanded = expandedSection == ProfileEditSection.BASIC,
-                onClick = {
-                    expandedSection =
-                        if (expandedSection == ProfileEditSection.BASIC) null
-                        else ProfileEditSection.BASIC
-                }
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 24.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "성별",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray900
-                )
 
-                Spacer(Modifier.height(4.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Gender.entries.forEach { option ->
-                        ProfileChoiceChip(
-                            text = option.toUiLabel(),
-                            selected = gender == option,
-                            modifier = Modifier.weight(1f),
-                            height = 42.dp,
-                            horizontalPadding = 18.dp,
-                            cornerRadius = 100.dp,
-                            fontSize = 14.sp,
-                            onClick = {
-                                if (!isSaving) gender = option
-                            }
-                        )
+                // 1. 기본 정보
+                ProfileAccordionCard(
+                    title = "기본 정보",
+                    summary = "${gender.toUiLabel()} · ${age}세 · ${height}cm",
+                    iconRes = R.drawable.ic_mypage_profile,
+                    expanded = expandedSection == ProfileEditSection.BASIC,
+                    onClick = {
+                        expandedSection =
+                            if (expandedSection == ProfileEditSection.BASIC) null
+                            else ProfileEditSection.BASIC
                     }
+                ) {
+                    Text(
+                        text = "성별",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Gray900
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Gender.entries.forEach { option ->
+                            ProfileChoiceChip(
+                                text = option.toUiLabel(),
+                                selected = gender == option,
+                                modifier = Modifier.weight(1f),
+                                height = 42.dp,
+                                horizontalPadding = 18.dp,
+                                cornerRadius = 100.dp,
+                                fontSize = 14.sp,
+                                onClick = {
+                                    if (!isSaving) gender = option
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    ProfileInputRow(
+                        label = "나이",
+                        value = age,
+                        suffix = "세",
+                        enabled = !isSaving,
+                        onValueChange = { age = it }
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    ProfileInputRow(
+                        label = "키",
+                        value = height,
+                        suffix = "cm",
+                        decimal = true,
+                        enabled = !isSaving,
+                        onValueChange = { height = it }
+                    )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                // 2. 운동 목표
+                ProfileAccordionCard(
+                    title = "운동 목표",
+                    summary = goal.toUiLabel(),
+                    iconRes = R.drawable.ic_profile_goal,
+                    expanded = expandedSection == ProfileEditSection.GOAL,
+                    onClick = {
+                        expandedSection =
+                            if (expandedSection == ProfileEditSection.GOAL) null
+                            else ProfileEditSection.GOAL
+                    }
+                ) {
+                    ProfileOptionList(
+                        options = PrimaryGoal.entries.map {
+                            it.toUiLabel() to it.toProfileDescription()
+                        },
+                        selected = goal.toUiLabel(),
+                        onSelect = { label ->
+                            if (!isSaving) {
+                                val selectedGoal = PrimaryGoal.entries.first {
+                                    it.toUiLabel() == label
+                                }
 
-                ProfileInputRow(
-                    label = "나이",
-                    value = age,
-                    suffix = "세",
-                    enabled = !isSaving,
-                    onValueChange = { age = it }
-                )
+                                if (goal != selectedGoal) {
+                                    goal = selectedGoal
 
-                Spacer(Modifier.height(12.dp))
-
-                ProfileInputRow(
-                    label = "키",
-                    value = height,
-                    suffix = "cm",
-                    decimal = true,
-                    enabled = !isSaving,
-                    onValueChange = { height = it }
-                )
-            }
-
-            // 2. 운동 목표
-            ProfileAccordionCard(
-                title = "운동 목표",
-                summary = goal.toUiLabel(),
-                iconRes = R.drawable.ic_profile_goal,
-                expanded = expandedSection == ProfileEditSection.GOAL,
-                onClick = {
-                    expandedSection =
-                        if (expandedSection == ProfileEditSection.GOAL) null
-                        else ProfileEditSection.GOAL
-                }
-            ) {
-                ProfileOptionList(
-                    options = PrimaryGoal.entries.map {
-                        it.toUiLabel() to it.toProfileDescription()
-                    },
-                    selected = goal.toUiLabel(),
-                    onSelect = { label ->
-                        if (!isSaving) {
-                            val selectedGoal = PrimaryGoal.entries.first {
-                                it.toUiLabel() == label
-                            }
-
-                            if (goal != selectedGoal) {
-                                goal = selectedGoal
-
-                                method = GoalStrategy.entries.first {
-                                    it.goal == selectedGoal
+                                    method = GoalStrategy.entries.first {
+                                        it.goal == selectedGoal
+                                    }
                                 }
                             }
                         }
-                    }
-                )
-            }
-
-            // 3. 운동 방법
-            ProfileAccordionCard(
-                title = "운동 방법",
-                summary = method.toUiLabel(),
-                iconRes = R.drawable.ic_profile_method,
-                expanded = expandedSection == ProfileEditSection.METHOD,
-                onClick = {
-                    expandedSection =
-                        if (expandedSection == ProfileEditSection.METHOD) null
-                        else ProfileEditSection.METHOD
+                    )
                 }
-            ) {
-                ProfileOptionList(
-                    options = availableStrategies.map {
-                        it.toUiLabel() to it.toProfileDescription()
-                    },
-                    selected = method.toUiLabel(),
-                    onSelect = { label ->
-                        if (!isSaving) {
-                            method = availableStrategies.first {
-                                it.toUiLabel() == label
-                            }
-                        }
+
+                // 3. 운동 방법
+                ProfileAccordionCard(
+                    title = "운동 방법",
+                    summary = method.toUiLabel(),
+                    iconRes = R.drawable.ic_profile_method,
+                    expanded = expandedSection == ProfileEditSection.METHOD,
+                    onClick = {
+                        expandedSection =
+                            if (expandedSection == ProfileEditSection.METHOD) null
+                            else ProfileEditSection.METHOD
                     }
-                )
-            }
-
-            // 4. 운동 경력
-            ProfileAccordionCard(
-                title = "운동 경력",
-                summary = experience.toUiLabel(),
-                iconRes = R.drawable.ic_profile_experience,
-                expanded = expandedSection == ProfileEditSection.EXPERIENCE,
-                onClick = {
-                    expandedSection =
-                        if (expandedSection == ProfileEditSection.EXPERIENCE) null
-                        else ProfileEditSection.EXPERIENCE
-                }
-            ) {
-                ProfileOptionList(
-                    options = listOf(
-                        "처음이에요" to "거의 운동해본 적이 없어요",
-                        "초급" to "운동 경력 1년 미만",
-                        "중급" to "운동 경력 1~3년",
-                        "상급" to "운동 경력 3년 이상"
-                    ),
-                    selected = experience.toUiLabel(),
-                    onSelect = { label ->
-                        if (!isSaving) {
-                            experience = ExerciseLevel.entries.first {
-                                it.toUiLabel() == label
-                            }
-                        }
-                    }
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = "현재 운동 상태",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray900
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    CurrentExerciseStatus.entries.forEach { option ->
-                        ProfileChoiceChip(
-                            text = option.toUiLabel(),
-                            selected = exerciseStatus == option,
-                            modifier = Modifier.weight(1f),
-                            height = 35.dp,
-                            horizontalPadding = 4.dp,
-                            cornerRadius = 100.dp,
-                            fontSize = 14.sp,
-                            onClick = {
-                                if (!isSaving) {
-                                    exerciseStatus = option
+                    ProfileOptionList(
+                        options = availableStrategies.map {
+                            it.toUiLabel() to it.toProfileDescription()
+                        },
+                        selected = method.toUiLabel(),
+                        onSelect = { label ->
+                            if (!isSaving) {
+                                method = availableStrategies.first {
+                                    it.toUiLabel() == label
                                 }
                             }
-                        )
+                        }
+                    )
+                }
+
+                // 4. 운동 경력
+                ProfileAccordionCard(
+                    title = "운동 경력",
+                    summary = experience.toUiLabel(),
+                    iconRes = R.drawable.ic_profile_experience,
+                    expanded = expandedSection == ProfileEditSection.EXPERIENCE,
+                    onClick = {
+                        expandedSection =
+                            if (expandedSection == ProfileEditSection.EXPERIENCE) null
+                            else ProfileEditSection.EXPERIENCE
                     }
-                }
-            }
-
-            // 5. 운동 가능 조건
-            ProfileAccordionCard(
-                title = "운동 가능 조건",
-                summary = "주 ${dayCount}회 · ${duration}분",
-                iconRes = R.drawable.ic_profile_calendar,
-                expanded = expandedSection == ProfileEditSection.SCHEDULE,
-                onClick = {
-                    expandedSection =
-                        if (expandedSection == ProfileEditSection.SCHEDULE) null
-                        else ProfileEditSection.SCHEDULE
-                }
-            ) {
-                Text(
-                    text = "운동 가능한 요일",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray900
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    WorkoutDay.entries.forEach { day ->
-                        ProfileChoiceChip(
-                            text = day.toUiLabel(),
-                            selected = day in selectedDays,
-                            modifier = Modifier.weight(1f),
-                            height = 40.dp,
-                            cornerRadius = 12.dp,
-                            fontSize = 14.sp,
-                            onClick = {
-                                if (!isSaving) {
-                                    selectedDayNames = ArrayList(
-                                        if (day.name in selectedDayNames) {
-                                            selectedDayNames - day.name
-                                        } else {
-                                            selectedDayNames + day.name
-                                        }
-                                    )
+                    ProfileOptionList(
+                        options = listOf(
+                            "처음이에요" to "거의 운동해본 적이 없어요",
+                            "초급" to "운동 경력 1년 미만",
+                            "중급" to "운동 경력 1~3년",
+                            "상급" to "운동 경력 3년 이상"
+                        ),
+                        selected = experience.toUiLabel(),
+                        onSelect = { label ->
+                            if (!isSaving) {
+                                experience = ExerciseLevel.entries.first {
+                                    it.toUiLabel() == label
                                 }
                             }
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(38.dp))
-
-                Text(
-                    text = "한 번에 운동할 수 있는 시간",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray900
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                availableDurations.forEach { option ->
-                    ProfileSelectableRow(
-                        title = "${option}분",
-                        selected = duration == option,
-                        onClick = {
-                            if (!isSaving) duration = option
                         }
                     )
 
-                    Spacer(Modifier.height(6.dp))
-                }
-            }
+                    Spacer(Modifier.height(16.dp))
 
-            // 6. 부담 부위
-            ProfileAccordionCard(
-                title = "부담 부위",
-                summary = injurySummary,
-                iconRes = R.drawable.ic_profile_injury,
-                expanded = expandedSection == ProfileEditSection.INJURY,
-                onClick = {
-                    expandedSection =
-                        if (expandedSection == ProfileEditSection.INJURY) null
-                        else ProfileEditSection.INJURY
-                }
-            ) {
-                Spacer(Modifier.height(9.dp))
+                    Text(
+                        text = "현재 운동 상태",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Gray900
+                    )
 
-                BodyArea.entries.chunked(3).forEach { rowItems ->
+                    Spacer(Modifier.height(12.dp))
+
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        rowItems.forEach { part ->
+                        CurrentExerciseStatus.entries.forEach { option ->
                             ProfileChoiceChip(
-                                text = part.toUiLabel(),
-                                selected = part in injuryParts,
+                                text = option.toUiLabel(),
+                                selected = exerciseStatus == option,
                                 modifier = Modifier.weight(1f),
-                                height = 38.dp,
-                                horizontalPadding = 12.dp,
+                                height = 35.dp,
+                                horizontalPadding = 4.dp,
                                 cornerRadius = 100.dp,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 onClick = {
                                     if (!isSaving) {
-                                        injuryPartNames = ArrayList(
-                                            if (part.name in injuryPartNames) {
-                                                injuryPartNames - part.name
+                                        exerciseStatus = option
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // 5. 운동 가능 조건
+                ProfileAccordionCard(
+                    title = "운동 가능 조건",
+                    summary = "주 ${dayCount}회 · ${duration}분",
+                    iconRes = R.drawable.ic_profile_calendar,
+                    expanded = expandedSection == ProfileEditSection.SCHEDULE,
+                    onClick = {
+                        expandedSection =
+                            if (expandedSection == ProfileEditSection.SCHEDULE) null
+                            else ProfileEditSection.SCHEDULE
+                    }
+                ) {
+                    Text(
+                        text = "운동 가능한 요일",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Gray900
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        WorkoutDay.entries.forEach { day ->
+                            ProfileChoiceChip(
+                                text = day.toUiLabel(),
+                                selected = day in selectedDays,
+                                modifier = Modifier.weight(1f),
+                                height = 40.dp,
+                                cornerRadius = 12.dp,
+                                fontSize = 14.sp,
+                                onClick = {
+                                    if (!isSaving) {
+                                        selectedDayNames = ArrayList(
+                                            if (day.name in selectedDayNames) {
+                                                selectedDayNames - day.name
                                             } else {
-                                                injuryPartNames + part.name
+                                                selectedDayNames + day.name
                                             }
                                         )
                                     }
@@ -479,185 +412,253 @@ fun BodyProfileEditScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(38.dp))
+
+                    Text(
+                        text = "한 번에 운동할 수 있는 시간",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Gray900
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    availableDurations.forEach { option ->
+                        ProfileSelectableRow(
+                            title = "${option}분",
+                            selected = duration == option,
+                            onClick = {
+                                if (!isSaving) duration = option
+                            }
+                        )
+
+                        Spacer(Modifier.height(6.dp))
+                    }
                 }
 
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = "피하고 싶은 운동",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Gray900
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // 6. 부담 부위
+                ProfileAccordionCard(
+                    title = "부담 부위",
+                    summary = injurySummary,
+                    iconRes = R.drawable.ic_profile_injury,
+                    expanded = expandedSection == ProfileEditSection.INJURY,
+                    onClick = {
+                        expandedSection =
+                            if (expandedSection == ProfileEditSection.INJURY) null
+                            else ProfileEditSection.INJURY
+                    }
                 ) {
-                    Surface(
-                        onClick = onOpenExerciseSelect,
-                        enabled = !isSaving,
-                        color = White,
-                        shape = RoundedCornerShape(100.dp),
-                        border = BorderStroke(1.dp, BorderDefault)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = 12.dp,
-                                vertical = 8.dp
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    R.drawable.ic_profile_add
-                                ),
-                                contentDescription = null,
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(12.dp)
-                            )
+                    Spacer(Modifier.height(9.dp))
 
-                            Text(
-                                text = "운동 추가",
-                                fontFamily = FitMateFontFamily,
-                                fontSize = 12.sp,
-                                color = Gray500
-                            )
+                    BodyArea.entries.chunked(3).forEach { rowItems ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { part ->
+                                ProfileChoiceChip(
+                                    text = part.toUiLabel(),
+                                    selected = part in injuryParts,
+                                    modifier = Modifier.weight(1f),
+                                    height = 38.dp,
+                                    horizontalPadding = 12.dp,
+                                    cornerRadius = 100.dp,
+                                    fontSize = 13.sp,
+                                    onClick = {
+                                        if (!isSaving) {
+                                            injuryPartNames = ArrayList(
+                                                if (part.name in injuryPartNames) {
+                                                    injuryPartNames - part.name
+                                                } else {
+                                                    injuryPartNames + part.name
+                                                }
+                                            )
+                                        }
+                                    }
+                                )
+                            }
                         }
+
+                        Spacer(Modifier.height(4.dp))
                     }
 
-                    excludedCodes.forEach { exerciseCode ->
-                        val exerciseName = exercises
-                            .firstOrNull { it.code == exerciseCode }
-                            ?.name ?: exerciseCode
+                    Spacer(Modifier.height(16.dp))
 
+                    Text(
+                        text = "피하고 싶은 운동",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Gray900
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Surface(
-                            onClick = {
-                                onRemoveExercise(exerciseCode)
-                            },
+                            onClick = onOpenExerciseSelect,
                             enabled = !isSaving,
-                            color = Blue100,
+                            color = White,
                             shape = RoundedCornerShape(100.dp),
-                            border = BorderStroke(1.dp, Blue500)
+                            border = BorderStroke(1.dp, BorderDefault)
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier.padding(
                                     horizontal = 12.dp,
                                     vertical = 8.dp
                                 ),
-                                contentAlignment = Alignment.Center
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
+                                Icon(
+                                    painter = painterResource(
+                                        R.drawable.ic_profile_add
+                                    ),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(12.dp)
+                                )
+
                                 Text(
-                                    text = exerciseName,
+                                    text = "운동 추가",
                                     fontFamily = FitMateFontFamily,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Blue600,
-                                    maxLines = 1
+                                    color = Gray500
                                 )
+                            }
+                        }
+
+                        excludedCodes.forEach { exerciseCode ->
+                            val exerciseName = exercises
+                                .firstOrNull { it.code == exerciseCode }
+                                ?.name ?: exerciseCode
+
+                            Surface(
+                                onClick = {
+                                    onRemoveExercise(exerciseCode)
+                                },
+                                enabled = !isSaving,
+                                color = Blue100,
+                                shape = RoundedCornerShape(100.dp),
+                                border = BorderStroke(1.dp, Blue500)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(
+                                        horizontal = 12.dp,
+                                        vertical = 8.dp
+                                    ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = exerciseName,
+                                        fontFamily = FitMateFontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Blue600,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // 하단 저장 버튼
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(White)
-                .padding(
-                    horizontal = 24.dp,
-                    vertical = 16.dp
-                )
-        ) {
-            val message = validationMessage ?: errorMessage
-
-            if (message != null) {
-                Text(
-                    text = message,
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 12.sp,
-                    color = Red500
-                )
-
-                Spacer(Modifier.height(8.dp))
-            }
-
-            Surface(
-                onClick = {
-                    val ageValue = age.toIntOrNull()
-                    val heightValue = height.toDoubleOrNull()
-
-                    validationMessage = when {
-                        ageValue == null || ageValue <= 0 ->
-                            "올바른 나이를 입력해주세요."
-
-                        heightValue == null ||
-                                !heightValue.isFinite() ||
-                                heightValue <= 0 ->
-                            "올바른 키를 입력해주세요."
-
-                        selectedDays.isEmpty() ->
-                            "운동 가능한 요일을 선택해주세요."
-
-                        duration <= 0 ->
-                            "운동 시간을 선택해주세요."
-
-                        method.goal != goal ->
-                            "운동 방법을 다시 선택해주세요."
-
-                        else -> null
-                    }
-
-                    if (validationMessage == null) {
-                        val request = UpdateMemberProfile(
-                            gender = gender,
-                            age = requireNotNull(ageValue),
-                            height = requireNotNull(heightValue),
-                            exerciseLevel = experience,
-                            currentExerciseStatus = exerciseStatus,
-                            primaryGoal = goal,
-                            goalStrategy = method,
-                            sessionMinutes = duration,
-                            availableDays = selectedDays,
-                            avoidBodyAreas = injuryParts,
-                            excludedExerciseCodes = excludedCodes
-                        )
-
-                        onSave(request)
-                    }
-                },
-                enabled = !isSaving,
+            // 하단 저장 버튼
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp),
-                color = if (isSaving) Gray300 else Blue600,
-                shape = RoundedCornerShape(9.dp)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isSaving) {
-                            "저장 중..."
-                        } else {
-                            "변경사항 저장"
-                        },
-                        fontFamily = FitMateFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = White
+                    .background(White)
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 16.dp
                     )
+            ) {
+                val message = validationMessage ?: errorMessage
+
+                if (message != null) {
+                    Text(
+                        text = message,
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 12.sp,
+                        color = Red500
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                Surface(
+                    onClick = {
+                        val ageValue = age.toIntOrNull()
+                        val heightValue = height.toDoubleOrNull()
+
+                        validationMessage = when {
+                            ageValue == null || ageValue <= 0 ->
+                                "올바른 나이를 입력해주세요."
+
+                            heightValue == null ||
+                                    !heightValue.isFinite() ||
+                                    heightValue <= 0 ->
+                                "올바른 키를 입력해주세요."
+
+                            selectedDays.isEmpty() ->
+                                "운동 가능한 요일을 선택해주세요."
+
+                            duration <= 0 ->
+                                "운동 시간을 선택해주세요."
+
+                            method.goal != goal ->
+                                "운동 방법을 다시 선택해주세요."
+
+                            else -> null
+                        }
+
+                        if (validationMessage == null) {
+                            val request = UpdateMemberProfile(
+                                gender = gender,
+                                age = requireNotNull(ageValue),
+                                height = requireNotNull(heightValue),
+                                exerciseLevel = experience,
+                                currentExerciseStatus = exerciseStatus,
+                                primaryGoal = goal,
+                                goalStrategy = method,
+                                sessionMinutes = duration,
+                                availableDays = selectedDays,
+                                avoidBodyAreas = injuryParts,
+                                excludedExerciseCodes = excludedCodes
+                            )
+
+                            onSave(request)
+                        }
+                    },
+                    enabled = !isSaving,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    color = if (isSaving) Gray300 else Blue600,
+                    shape = RoundedCornerShape(9.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isSaving) {
+                                "저장 중..."
+                            } else {
+                                "변경사항 저장"
+                            },
+                            fontFamily = FitMateFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = White
+                        )
+                    }
                 }
             }
         }
@@ -974,6 +975,8 @@ private fun ProfileInputRow(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "운동 프로필 수정"

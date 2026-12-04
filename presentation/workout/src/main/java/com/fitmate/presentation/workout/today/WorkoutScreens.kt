@@ -1,6 +1,8 @@
 package com.fitmate.presentation.workout.today
 
 import androidx.compose.foundation.background
+import com.fitmate.presentation.designsystem.component.FitMateMainTopBar
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -26,6 +27,8 @@ import com.fitmate.presentation.designsystem.component.FitMateSkeleton
 
 import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.component.ExerciseListItem
+import com.fitmate.presentation.designsystem.component.WorkoutStat as WorkoutSummaryStat
+import com.fitmate.presentation.designsystem.component.WorkoutStatsRow
 import com.fitmate.presentation.designsystem.theme.*
 
 import java.time.LocalDate
@@ -51,6 +54,30 @@ data class WorkoutTodayUiState(
 )
 
 
+
+fun String.toKoreanMuscleName(): String {
+    return when (trim().uppercase(Locale.ROOT)) {
+        "ARMS" -> "팔"
+        "UPPER_BODY" -> "상체"
+        "CHEST" -> "가슴"
+        "BACK" -> "등"
+        "SHOULDER", "SHOULDERS" -> "어깨"
+        "BICEPS" -> "이두"
+        "TRICEPS" -> "삼두"
+        "LEGS", "LEG", "LEGS_GLUTES", "LOWER_BODY" -> "하체"
+        "GLUTES" -> "둔근"
+        "CORE", "ABS" -> "코어"
+        "FULL_BODY" -> "전신"
+        "CARDIO" -> "유산소"
+        else -> this
+    }
+}
+
+private fun String.toWorkoutCategoryLabel(): String {
+    val parts = split(',', '·', '/', '+').map(String::trim)
+    val labels = parts.map(String::toKoreanMuscleName)
+    return if (parts == labels) this else labels.joinToString(" · ")
+}
 
 fun TodayWorkout.toUiState(): WorkoutTodayUiState {
     return WorkoutTodayUiState(
@@ -119,77 +146,45 @@ fun TodayWorkoutScreen(
             .fillMaxSize()
             .background(White)
     ) {
-        // 상단 헤더
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(80.dp)
-                .border(
-                    width = 0.5.dp,
-                    color = BorderDefault
-                )
-                .padding(horizontal = Spacing6),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing3)
-            ) {
-                if (isPreview) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "뒤로가기",
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clickable(onClick = onBack),
-                        tint = TextPrimary
-                    )
-                }
+        if (isPreview) {
+            WorkoutTopBar(title = "미리보기", onBack = onBack)
+        } else {
+            val showLocationAction = !isRestDay && !hasNoWeeklyRoutine && errorMessage == null && !isLoading
+            FitMateMainTopBar(
+                title = "오늘의 운동",
+                action = if (showLocationAction) {
+                    {
+                        Row(
+                            modifier = Modifier
+                                .border(
+                                    width = 1.dp,
+                                    color = BorderDefault,
+                                    shape = ShapeFull
+                                )
+                                .clickable(onClick = onChangeLocation)
+                                .padding(
+                                    horizontal = Spacing3,
+                                    vertical = Spacing2
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing1)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Place,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = TextSecondary
+                            )
 
-                Text(
-                    text = if (isPreview) "미리보기" else "오늘의 운동",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
-                )
-            }
-
-            if (!isPreview &&
-                !isRestDay &&
-                !hasNoWeeklyRoutine &&
-                errorMessage == null &&
-                !isLoading
-            ) {
-                Row(
-                    modifier = Modifier
-                        .border(
-                            width = 1.dp,
-                            color = BorderDefault,
-                            shape = ShapeFull
-                        )
-                        .clickable(onClick = onChangeLocation)
-                        .padding(
-                            horizontal = Spacing3,
-                            vertical = Spacing2
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing1)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Place,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = TextSecondary
-                    )
-
-                    Text(
-                        text = "운동 환경 변경하기",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-            }
+                            Text(
+                                text = "운동 환경 변경하기",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                } else null
+            )
         }
 
         // 운동 정보 조회 중
@@ -268,13 +263,14 @@ fun TodayWorkoutScreen(
                     Spacer(Modifier.width(Spacing4))
 
                     Text(
-                        text = state.category,
+                        text = state.category.toWorkoutCategoryLabel(),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
 
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
 
                     Text(
                         text = state.date,
@@ -283,52 +279,55 @@ fun TodayWorkoutScreen(
                     )
                 }
 
-                HorizontalDivider(color = BorderDefault)
-
-                // 운동 통계
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Spacing2),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    WorkoutStat(
-                        value = "${state.durationMinutes}분",
-                        label = "예상 시간",
-                        modifier = Modifier.weight(1f)
+                if (isPreview) {
+                    WorkoutStatsRow(
+                        stats = listOf(
+                            WorkoutSummaryStat("${state.durationMinutes}분", "예상 시간"),
+                            WorkoutSummaryStat("${state.exercises.size}종목", "운동 종목"),
+                            WorkoutSummaryStat("${state.averageRestSeconds}초", "평균 휴식")
+                        ),
+                        valueLabelSpacing = 8.dp
                     )
+                } else {
+                    HorizontalDivider(color = BorderDefault)
 
-                    VerticalDivider(
-                        modifier = Modifier.height(46.dp),
-                        color = BorderDefault
-                    )
+                    // 운동 통계
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing2),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        WorkoutStat(
+                            value = "${state.durationMinutes}분",
+                            label = "예상 시간",
+                            modifier = Modifier.weight(1f)
+                        )
 
-                    WorkoutStat(
-                        value = "${state.exercises.size}종목",
-                        label = "운동 종목",
-                        modifier = Modifier.weight(1f)
-                    )
+                        VerticalDivider(
+                            modifier = Modifier.height(46.dp),
+                            color = BorderDefault
+                        )
 
-                    VerticalDivider(
-                        modifier = Modifier.height(46.dp),
-                        color = BorderDefault
-                    )
+                        WorkoutStat(
+                            value = "${state.exercises.size}종목",
+                            label = "운동 종목",
+                            modifier = Modifier.weight(1f)
+                        )
 
-                    WorkoutStat(
-                        value = if (isPreview) {
-                            "${state.averageRestSeconds}초"
-                        } else {
-                            state.gymName
-                        },
-                        label = if (isPreview) {
-                            "평균 휴식"
-                        } else {
-                            "운동 장소"
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                        VerticalDivider(
+                            modifier = Modifier.height(46.dp),
+                            color = BorderDefault
+                        )
+
+                        WorkoutStat(
+                            value = state.gymName,
+                            label = "운동 장소",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
                 }
-
                 Spacer(Modifier.height(Spacing4))
             }
 

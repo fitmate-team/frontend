@@ -1,15 +1,14 @@
 package com.fitmate.presentation.mypage
 
 import androidx.activity.compose.BackHandler
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -250,205 +249,206 @@ private fun EquipmentEditContent(
             return@Column
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(
-                    top = 20.dp,
-                    bottom = 20.dp
-                ),
-            verticalArrangement =
-                Arrangement.spacedBy(18.dp)
-        ) {
-            // 헬스장 화면에서만 이름 입력 표시
-            if (isGym) {
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(8.dp)
+        FitHeightColumn(Modifier.weight(1f).imePadding()) {
+            Column(
+                modifier = Modifier
+
+                    .padding(horizontal = 24.dp)
+                    .padding(
+                        top = 20.dp,
+                        bottom = 20.dp
+                    ),
+                verticalArrangement =
+                    Arrangement.spacedBy(18.dp)
+            ) {
+                // 헬스장 화면에서만 이름 입력 표시
+                if (isGym) {
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+                        EquipmentFormLabel("헬스장 명")
+
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            color = White,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                BorderDefault
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 14.dp),
+                                contentAlignment =
+                                    Alignment.CenterStart
+                            ) {
+                                BasicTextField(
+                                    value = gymName,
+                                    onValueChange = {
+                                        gymName = it
+                                    },
+                                    enabled = !isSaving &&
+                                            !isLoading,
+                                    singleLine = true,
+                                    modifier =
+                                        Modifier.fillMaxWidth(),
+                                    textStyle = TextStyle(
+                                        fontFamily =
+                                            FitMateFontFamily,
+                                        fontSize = 14.sp,
+                                        color = Gray900
+                                    ),
+                                    decorationBox = { inner ->
+                                        Box {
+                                            if (gymName.isEmpty()) {
+                                                Text(
+                                                    text =
+                                                        "헬스장 이름을 입력해주세요.",
+                                                    fontFamily =
+                                                        FitMateFontFamily,
+                                                    fontSize = 14.sp,
+                                                    color = Gray500
+                                                )
+                                            }
+
+                                            inner()
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 서버에서 조회한 운동기구 목록
+                equipmentGroups.forEach { group ->
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(12.dp)
+                    ) {
+                        EquipmentFormLabel(group.name)
+
+                        EquipmentChipFlow(
+                            options = group.equipments,
+                            selected = selectedEquipment,
+                            isGym = isGym,
+                            enabled = !isSaving && !isLoading,
+                            onToggle = { code ->
+                                selectedEquipment =
+                                    ArrayList(
+                                        if (
+                                            code in selectedEquipment
+                                        ) {
+                                            selectedEquipment - code
+                                        } else {
+                                            selectedEquipment + code
+                                        }
+                                    )
+                            }
+                        )
+                    }
+                }
+
+                // 운동기구 목록이 비어 있는 경우
+                if (
+                    equipmentGroups.isEmpty() &&
+                    !isLoading
                 ) {
-                    EquipmentFormLabel("헬스장 명")
+                    Text(
+                        text = "조회된 운동기구가 없어요.",
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 14.sp,
+                        color = Gray500
+                    )
 
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onRetry,
+                        enabled = !isSaving,
+                        shape = RoundedCornerShape(12.dp),
                         color = White,
-                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(
                             1.dp,
-                            BorderDefault
+                            Blue600
                         )
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 14.dp),
-                            contentAlignment =
-                                Alignment.CenterStart
+                            modifier = Modifier.padding(
+                                vertical = 12.dp
+                            ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            BasicTextField(
-                                value = gymName,
-                                onValueChange = {
-                                    gymName = it
-                                },
-                                enabled = !isSaving &&
-                                        !isLoading,
-                                singleLine = true,
-                                modifier =
-                                    Modifier.fillMaxWidth(),
-                                textStyle = TextStyle(
-                                    fontFamily =
-                                        FitMateFontFamily,
-                                    fontSize = 14.sp,
-                                    color = Gray900
-                                ),
-                                decorationBox = { inner ->
-                                    Box {
-                                        if (gymName.isEmpty()) {
-                                            Text(
-                                                text =
-                                                    "헬스장 이름을 입력해주세요.",
-                                                fontFamily =
-                                                    FitMateFontFamily,
-                                                fontSize = 14.sp,
-                                                color = Gray500
-                                            )
-                                        }
-
-                                        inner()
-                                    }
-                                }
+                            Text(
+                                text = "다시 시도",
+                                fontFamily = FitMateFontFamily,
+                                fontSize = 14.sp,
+                                color = Blue600
                             )
                         }
                     }
                 }
-            }
 
-            // 서버에서 조회한 운동기구 목록
-            equipmentGroups.forEach { group ->
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(12.dp)
-                ) {
-                    EquipmentFormLabel(group.name)
-
-                    EquipmentChipFlow(
-                        options = group.equipments,
-                        selected = selectedEquipment,
-                        isGym = isGym,
-                        enabled = !isSaving && !isLoading,
-                        onToggle = { code ->
-                            selectedEquipment =
-                                ArrayList(
-                                    if (
-                                        code in selectedEquipment
-                                    ) {
-                                        selectedEquipment - code
-                                    } else {
-                                        selectedEquipment + code
-                                    }
-                                )
-                        }
+                // 저장 또는 추가 조회 실패
+                if (errorMessage != null && !isSaving) {
+                    Text(
+                        text = errorMessage,
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 12.sp,
+                        color = Red500
                     )
                 }
             }
 
-            // 운동기구 목록이 비어 있는 경우
-            if (
-                equipmentGroups.isEmpty() &&
-                !isLoading
-            ) {
-                Text(
-                    text = "조회된 운동기구가 없어요.",
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 14.sp,
-                    color = Gray500
-                )
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onRetry,
-                    enabled = !isSaving,
-                    shape = RoundedCornerShape(12.dp),
-                    color = White,
-                    border = BorderStroke(
-                        1.dp,
-                        Blue600
+            // 공통 저장 버튼
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(White)
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 14.dp
                     )
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    enabled = canSave,
+                    onClick = {
+                        val trimmedName = gymName.trim()
+
+                        onSave(
+                            trimmedName,
+                            selectedEquipment.distinct()
+                        )
+                    },
+                    color = if (canSave) {
+                        Blue600
+                    } else {
+                        Gray500
+                    },
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Box(
-                        modifier = Modifier.padding(
-                            vertical = 12.dp
-                        ),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "다시 시도",
-                            fontFamily = FitMateFontFamily,
-                            fontSize = 14.sp,
-                            color = Blue600
+                            text = if (isSaving) {
+                                "저장 중..."
+                            } else {
+                                "저장"
+                            },
+                            fontFamily =
+                                FitMateNumberFontFamily,
+                            fontSize = 16.sp,
+                            color = White
                         )
                     }
-                }
-            }
-
-            // 저장 또는 추가 조회 실패
-            if (errorMessage != null && !isSaving) {
-                Text(
-                    text = errorMessage,
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 12.sp,
-                    color = Red500
-                )
-            }
-        }
-
-        // 공통 저장 버튼
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(White)
-                .padding(
-                    horizontal = 24.dp,
-                    vertical = 14.dp
-                )
-        ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                enabled = canSave,
-                onClick = {
-                    val trimmedName = gymName.trim()
-
-                    onSave(
-                        trimmedName,
-                        selectedEquipment.distinct()
-                    )
-                },
-                color = if (canSave) {
-                    Blue600
-                } else {
-                    Gray500
-                },
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isSaving) {
-                            "저장 중..."
-                        } else {
-                            "저장"
-                        },
-                        fontFamily =
-                            FitMateNumberFontFamily,
-                        fontSize = 16.sp,
-                        color = White
-                    )
                 }
             }
         }
@@ -674,6 +674,8 @@ private val previewEquipmentGroups = listOf(
 )
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "헬스장 수정"
 )
@@ -695,6 +697,8 @@ private fun GymEditScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "헬스장 추가"
 )
@@ -709,6 +713,8 @@ private fun GymAddScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "집 운동기구 수정"
 )
@@ -729,6 +735,8 @@ private fun HomeEquipmentEditScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "야외 운동기구 수정"
 )

@@ -1,9 +1,10 @@
 package com.fitmate.presentation.workout.result
 
 import androidx.compose.foundation.Canvas
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,12 +22,13 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.domain.model.WorkoutRecordDetail
-import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.component.FitMateSkeleton
 import com.fitmate.presentation.designsystem.theme.*
+import com.fitmate.presentation.workout.session.WorkoutDifficulty
 import kotlin.math.roundToInt
 
 /**
@@ -86,7 +88,9 @@ fun WorkoutAnalysisScreen(
     completionRate: Double? = null,
     isLoading: Boolean = false,
     errorMessage: String? = null,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    title: String = "운동 분석",
+    reportedDifficulty: WorkoutDifficulty? = null
 ) {
 
     // 기존 호출부 및 미리보기 호환용 수행률 계산
@@ -133,40 +137,7 @@ fun WorkoutAnalysisScreen(
             .background(Color.White)
     ) {
 
-        // 상단 헤더
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(
-                    R.drawable.ic_workout_back
-                ),
-                contentDescription = "뒤로가기",
-                tint = Color.Unspecified,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onBack)
-            )
-
-            Spacer(Modifier.width(12.dp))
-
-            Text(
-                text = "운동 분석",
-                fontFamily = FitMateFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                color = Gray700
-            )
-        }
-
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = Gray200
-        )
+        WorkoutTopBar(title = title, onBack = onBack)
 
         // 분석 결과 조회 중
         if (isLoading) {
@@ -189,226 +160,238 @@ fun WorkoutAnalysisScreen(
         }
 
         // 운동 분석 본문
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(
-                    top = 24.dp,
-                    bottom = 24.dp
-                )
-        ) {
+        FitHeightColumn(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
 
-            // 전체 운동 수행률 및 요약 정보
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(40.dp)
+                    .padding(horizontal = 24.dp)
+                    .padding(
+                        top = 24.dp,
+                        bottom = 24.dp
+                    )
             ) {
 
-                // 원형 수행률 그래프
-                Box(
-                    modifier = Modifier.size(154.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        val stroke = 15.dp.toPx()
-
-                        drawArc(
-                            color = Color(0xFFE2E6EA),
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = Stroke(width = stroke)
-                        )
-
-                        drawArc(
-                            color = Blue600,
-                            startAngle = -90f,
-                            sweepAngle = 360f * percent / 100f,
-                            useCenter = false,
-                            style = Stroke(
-                                width = stroke,
-                                cap = StrokeCap.Butt
-                            )
-                        )
-                    }
-
+                // 전체 운동 수행률 및 요약 정보
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
                     Row(
-                        verticalAlignment = Alignment.Bottom
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy((maxWidth - 294.dp).coerceIn(8.dp, 40.dp))
                     ) {
-                        Text(
-                            text = "$percent",
-                            fontFamily = FitMateNumberFontFamily,
-                            fontSize = 42.sp,
-                            color = Gray700,
-                            lineHeight = 48.sp
-                        )
 
-                        Text(
-                            text = "%",
-                            fontFamily = FitMateFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = Gray700,
-                            modifier = Modifier.padding(
-                                bottom = 6.dp
-                            )
-                        )
-                    }
-                }
-
-                // 운동 요약
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    SummaryMetric(
-                        label = "전체 수행률",
-                        value = "$percent%"
-                    )
-
-                    Spacer(Modifier.height(13.dp))
-
-                    SummaryMetric(
-                        label = "실제 운동 시간",
-                        value = formatAnalysisDuration(
-                            totalSeconds
-                        )
-                    )
-
-                    Spacer(Modifier.height(13.dp))
-
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = Gray200
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        text = if (watchConnected) {
-                            "심박수"
-                        } else {
-                            "총 휴식 시간"
-                        },
-                        fontFamily = FitMateFontFamily,
-                        fontSize = 12.sp,
-                        color = Gray500
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    if (watchConnected) {
-                        Row(
-                            horizontalArrangement =
-                                Arrangement.spacedBy(16.dp)
+                        // 원형 수행률 그래프
+                        Box(
+                            modifier = Modifier.size(154.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f)
+                            Canvas(
+                                modifier = Modifier.fillMaxSize()
                             ) {
-                                SummaryMetric(
-                                    label = "최저",
-                                    value = "$minHeartRate",
-                                    unit = "bpm",
-                                    small = true
+                                val stroke = 15.dp.toPx()
+
+                                drawArc(
+                                    color = Color(0xFFE2E6EA),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = Stroke(width = stroke)
+                                )
+
+                                drawArc(
+                                    color = Blue600,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * percent / 100f,
+                                    useCenter = false,
+                                    style = Stroke(
+                                        width = stroke,
+                                        cap = StrokeCap.Butt
+                                    )
                                 )
                             }
 
-                            Column(
-                                modifier = Modifier.weight(1f)
+                            Row(
+                                verticalAlignment = Alignment.Bottom
                             ) {
-                                SummaryMetric(
-                                    label = "최고",
-                                    value = "$maxHeartRate",
-                                    unit = "bpm",
-                                    small = true
+                                Text(
+                                    text = "$percent",
+                                    fontFamily = FitMateNumberFontFamily,
+                                    fontSize = 42.sp,
+                                    color = Gray700,
+                                    lineHeight = 48.sp
+                                )
+
+                                Text(
+                                    text = "%",
+                                    fontFamily = FitMateFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = Gray700,
+                                    modifier = Modifier.padding(
+                                        bottom = 6.dp
+                                    )
                                 )
                             }
                         }
-                    } else {
+
+                        // 운동 요약
+                        Column(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            SummaryMetric(
+                                label = "전체 수행률",
+                                value = "$percent%"
+                            )
+
+                            Spacer(Modifier.height(13.dp))
+
+                            SummaryMetric(
+                                label = "실제 운동 시간",
+                                value = formatAnalysisDuration(
+                                    totalSeconds
+                                )
+                            )
+
+                            Spacer(Modifier.height(13.dp))
+
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = Gray200
+                            )
+
+                            Spacer(Modifier.height(12.dp))
+
+                            if (watchConnected) {
+                                Text(
+                                    text = "심박수",
+                                    style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                    fontFamily = FitMateFontFamily,
+                                    fontSize = 12.sp,
+                                    color = Gray500
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Row(
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(16.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        SummaryMetric(
+                                            label = "최저",
+                                            value = "$minHeartRate",
+                                            unit = "bpm",
+                                            small = true
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        SummaryMetric(
+                                            label = "최고",
+                                            value = "$maxHeartRate",
+                                            unit = "bpm",
+                                            small = true
+                                        )
+                                    }
+                                }
+                            } else {
+                                SummaryMetric(
+                                    label = "총 휴식 시간",
+                                    value = restSeconds?.let(::formatAnalysisDuration) ?: "기록 없음",
+                                    small = true,
+                                    numeric = restSeconds != null
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = Gray200
+                )
+
+                Spacer(Modifier.height(28.dp))
+
+                // 운동별 분석
+                Text(
+                    text = "운동별 분석",
+                    fontFamily = FitMateFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = Gray700
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                items.forEachIndexed { index, item ->
+
+                    AnalysisExerciseCard(
+                        number = index + 1,
+                        item = item
+                    )
+
+                    if (index != items.lastIndex) {
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+                reportedDifficulty?.let { difficulty ->
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .border(1.dp, BorderDefault, RoundedCornerShape(30.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(difficulty.iconRes),
+                            contentDescription = null,
+                            tint = Gray500,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Text(
-                            text = restSeconds?.let {
-                                formatAnalysisDuration(it)
-                            } ?: "기록 없음",
-                            fontFamily = if (restSeconds != null) {
-                                FitMateNumberFontFamily
-                            } else {
-                                FitMateFontFamily
-                            },
-                            fontSize = if (restSeconds != null) {
-                                18.sp
-                            } else {
-                                14.sp
-                            },
+                            text = difficulty.title,
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 12.sp,
                             color = Gray700
                         )
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
-
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = Gray200
-            )
-
-            Spacer(Modifier.height(28.dp))
-
-            // 운동별 분석
-            Text(
-                text = "운동별 분석",
-                fontFamily = FitMateFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = Gray700
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            items.forEachIndexed { index, item ->
-
-                AnalysisExerciseCard(
-                    number = index + 1,
-                    item = item
+            // 하단 버튼
+            Button(
+                onClick = onNext,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(
+                        top = 12.dp,
+                        bottom = 16.dp
+                    )
+                    .height(50.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Blue600
                 )
-
-                if (index != items.lastIndex) {
-                    Spacer(Modifier.height(8.dp))
-                }
+            ) {
+                Text(
+                    text = if (hasNextRoutine) {
+                        "다음 운동 제안 보기"
+                    } else {
+                        "홈으로 돌아가기"
+                    },
+                    fontFamily = FitMateFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
             }
-        }
-
-        // 하단 버튼
-        Button(
-            onClick = onNext,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(
-                    top = 12.dp,
-                    bottom = 16.dp
-                )
-                .height(50.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Blue600
-            )
-        ) {
-            Text(
-                text = if (hasNextRoutine) {
-                    "다음 운동 제안 보기"
-                } else {
-                    "홈으로 돌아가기"
-                },
-                fontFamily = FitMateFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
         }
     }
 }
@@ -421,29 +404,28 @@ private fun SummaryMetric(
     label: String,
     value: String,
     unit: String = "",
-    small: Boolean = false
+    small: Boolean = false,
+    numeric: Boolean = true
 ) {
     Text(
         text = label,
+        style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
         fontFamily = FitMateFontFamily,
         fontSize = 12.sp,
         color = Gray500
     )
 
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(2.dp))
 
-    Row(
-        verticalAlignment = Alignment.Bottom
-    ) {
+    Row {
         Text(
             text = value,
-            fontFamily = if (small) {
-                FitMateFontFamily
-            } else {
-                FitMateNumberFontFamily
-            },
-            fontSize = if (small) 18.sp else 20.sp,
-            lineHeight = 28.sp,
+            modifier = Modifier.alignByBaseline(),
+            style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+            fontFamily = if (numeric) FitMateNumberFontFamily else FitMateFontFamily,
+            fontSize = if (!numeric) 14.sp else if (small) 18.sp else 20.sp,
+            fontWeight = if (unit.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
+            lineHeight = if (small && unit.isEmpty()) 20.sp else 22.sp,
             color = Gray700
         )
 
@@ -457,9 +439,7 @@ private fun SummaryMetric(
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 color = Gray700,
-                modifier = Modifier.padding(
-                    bottom = 2.dp
-                )
+                modifier = Modifier.alignByBaseline()
             )
         }
     }
@@ -595,8 +575,10 @@ private fun AnalysisExerciseCard(
                                     "${item.totalSets}세트"
                         }
                     },
+                    style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     fontFamily = FitMateFontFamily,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = Gray500,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -614,8 +596,8 @@ private fun AnalysisExerciseCard(
                         shape = RoundedCornerShape(30.dp)
                     )
                     .padding(
-                        horizontal = 12.dp,
-                        vertical = 5.dp
+                        horizontal = 9.dp,
+                        vertical = 3.dp
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -634,6 +616,7 @@ private fun AnalysisExerciseCard(
 
         // 운동별 수행률 그래프
         Row(
+            modifier = Modifier.height(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
@@ -655,7 +638,7 @@ private fun AnalysisExerciseCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(10.dp)
+                            .height(14.dp)
                             .background(
                                 color = if (filled) {
                                     Color(0xFF61B3FF)
@@ -677,6 +660,7 @@ private fun AnalysisExerciseCard(
                 } else {
                     "$done/$total 세트"
                 },
+                modifier = Modifier.wrapContentHeight(align = Alignment.CenterVertically, unbounded = true),
                 fontFamily = FitMateFontFamily,
                 fontSize = 12.sp,
                 color = Gray700
@@ -853,5 +837,25 @@ private fun formatAnalysisDifficulty(
         "UNMEASURABLE" -> "측정 불가"
         null, "" -> "미평가"
         else -> difficulty
+    }
+}
+
+@Preview(name = "운동 분석 — 워치 사용자", showBackground = true, showSystemUi = false, widthDp = 360, heightDp = 640)
+@Composable
+private fun WatchWorkoutAnalysisPreview() {
+    FitMateTheme {
+        WorkoutAnalysisScreen(
+            items = listOf(
+                WorkoutAnalysisItem("벤치프레스", weightKg = 45, reps = 8, totalSets = 4, completedSets = 3, difficulty = "HARD"),
+                WorkoutAnalysisItem("인클라인 덤벨프레스", weightKg = 20, reps = 10, totalSets = 4, completedSets = 4, difficulty = "NORMAL"),
+                WorkoutAnalysisItem("체스트프레스", weightKg = 35, reps = 12, totalSets = 4, completedSets = 4, difficulty = "EASY")
+            ),
+            totalSeconds = 52 * 60L,
+            minHeartRate = 92,
+            maxHeartRate = 156,
+            completionRate = 92.0,
+            onBack = {},
+            onNext = {}
+        )
     }
 }

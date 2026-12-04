@@ -128,9 +128,11 @@ import com.fitmate.presentation.mypage.toEquipmentGroupsUi
 
 //workout
 import com.fitmate.presentation.workout.today.WorkoutViewModel
+import com.fitmate.presentation.workout.today.toKoreanMuscleName
 import com.fitmate.presentation.workout.today.toUiState
 import com.fitmate.presentation.workout.session.WorkoutSessionViewModel
 import com.fitmate.presentation.workout.result.WorkoutAnalysisViewModel
+import com.fitmate.presentation.workout.session.WorkoutDifficulty
 import com.fitmate.presentation.workout.session.WorkoutSessionResult
 import com.fitmate.domain.model.FinishWorkout
 import com.fitmate.domain.model.FinishWorkoutExercise
@@ -151,8 +153,12 @@ import java.time.format.DateTimeFormatter
 import com.fitmate.presentation.record.RecordViewModel
 import com.fitmate.presentation.workout.result.toAnalysisItems
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
 
+
+private const val NEXT_ROUTINE_APPLIED = "next_routine_applied"
 
 private const val WORKOUT_PROGRESS_WITH_ID =
     "workout_progress/{workoutRecordId}/{dailyRoutineId}"
@@ -253,7 +259,16 @@ fun FitMateNavHost() {
         ) {
 
             // 홈 / 루틴 탭은 들어올 때마다 서버에서 다시 불러온다
-            composable(Route.HOME) {
+            composable(Route.HOME) { homeEntry ->
+                val context = LocalContext.current
+                val routineApplied by homeEntry.savedStateHandle
+                    .getStateFlow(NEXT_ROUTINE_APPLIED, false).collectAsStateWithLifecycle()
+                LaunchedEffect(homeEntry, routineApplied) {
+                    if (routineApplied) {
+                        homeEntry.savedStateHandle[NEXT_ROUTINE_APPLIED] = false
+                        Toast.makeText(context, "다음 루틴에 반영되었습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                }
                 val viewModel: HomeViewModel = hiltViewModel()
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 // 들어올 때마다, 그리고 날짜가 바뀌면 다시 불러온다 (오늘의 운동이 다음날로 넘어간다)
@@ -1533,6 +1548,8 @@ fun FitMateNavHost() {
                         analysisState.isAdjustmentsApplied &&
                         !isAutoApplyMode
                     ) {
+                        navController.getBackStackEntry(Route.HOME)
+                            .savedStateHandle[NEXT_ROUTINE_APPLIED] = true
                         navController.navigate(Route.HOME) {
                             popUpTo(Route.HOME) {
                                 inclusive = false
@@ -1631,11 +1648,23 @@ fun FitMateNavHost() {
 
                                 if (recommendation != null && uiState.isFinished) {
 
+                                    val selectedIds = selectedItems.map { it.id }.toSet()
+                                    val isAutoApply = uiState.aiTrainerSettings.autoApplyEnabled
+                                    val changes = recommendation.exercises.mapIndexed { index, exercise ->
+                                        index + 1 in selectedIds &&
+                                            (isAutoApply || exercise.current != exercise.recommended)
+                                    }
+
+                                    if (!isAutoApply && changes.none { it }) {
+                                        navController.navigate(Route.HOME) {
+                                            popUpTo(Route.HOME) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                        return@WorkoutProgressScreen
+                                    }
+
                                     val request = ApplyWorkoutAdjustments(
                                         exercises = recommendation.exercises.mapIndexed { index, exercise ->
-
-                                            val isSelected =
-                                                selectedItems.any { it.id == index + 1 }
 
                                             ApplyWorkoutAdjustmentExercise(
                                                 exerciseId = exercise.exerciseId,
@@ -1643,7 +1672,7 @@ fun FitMateNavHost() {
                                                 reps = exercise.recommended.reps,
                                                 setCount = exercise.recommended.setCount,
                                                 durationSeconds = exercise.recommended.durationSeconds,
-                                                apply = isSelected
+                                                apply = changes[index]
                                             )
                                         }
                                     )
@@ -1821,6 +1850,17 @@ fun FitMateNavHost() {
                 val analysis = uiState.analysis
 
                 WorkoutAnalysisScreen(
+                    title = analysis?.startedAt?.let { timestamp ->
+                        runCatching { java.time.LocalDate.parse(timestamp.substringBefore('T').substringBefore(' ')) }
+                            .getOrNull()?.format(DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN))
+                    } ?: "운동 기록",
+                    reportedDifficulty = analysis?.perceivedDifficulty?.let { value ->
+                        // APPROPRIATE와 NEAR_LIMIT은 기본값이나 워치 자동 판정에도 사용된다.
+                        WorkoutDifficulty.entries.firstOrNull {
+                            it.apiValue == value &&
+                                it != WorkoutDifficulty.MODERATE && it != WorkoutDifficulty.HARD
+                        }
+                    },
 
                     // 실제 수행한 운동 목록
                     items = analysis
@@ -3251,21 +3291,5 @@ private fun NavGraphBuilder.myPageComposable(
         }
 
         content(viewModel, state)
-    }
-}
-
-private fun String.toKoreanMuscleName(): String {
-    return when (uppercase()) {
-        "CHEST" -> "가슴"
-        "BACK" -> "등"
-        "SHOULDER", "SHOULDERS" -> "어깨"
-        "BICEPS" -> "이두"
-        "TRICEPS" -> "삼두"
-        "LEGS", "LEG", "LEGS_GLUTES", "LOWER_BODY" -> "하체"
-        "GLUTES" -> "둔근"
-        "CORE", "ABS" -> "코어"
-        "FULL_BODY" -> "전신"
-        "CARDIO" -> "유산소"
-        else -> this
     }
 }

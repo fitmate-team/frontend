@@ -3,12 +3,11 @@ package com.fitmate.presentation.mypage
 
 
 import androidx.compose.foundation.BorderStroke
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
@@ -127,238 +126,239 @@ fun WorkoutEnvironmentSelectionScreen(
             primaryLocation
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                if (!isEditing) {
-                    Surface(
-                        onClick = {
-                            draftPlace = primaryLocation
-                            isEditing = true
-                        },
-                        enabled = !isLoading && !isSaving,
-                        shape = RoundedCornerShape(100.dp),
-                        color = White,
-                        border = BorderStroke(
-                            1.dp,
-                            BorderDefault
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = 13.dp,
-                                vertical = 2.dp
-                            ),
-                            verticalAlignment =
-                                Alignment.CenterVertically,
-                            horizontalArrangement =
-                                Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    R.drawable.ic_profile_edit
-                                ),
-                                contentDescription = null,
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(12.dp)
-                            )
+        FitHeightColumn(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
 
-                            Text(
-                                text = "운동 환경 수정",
-                                fontFamily = FitMateFontFamily,
-                                fontSize = 12.sp,
-                                color = Gray500
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    if (!isEditing) {
+                        Surface(
+                            onClick = {
+                                draftPlace = primaryLocation
+                                isEditing = true
+                            },
+                            enabled = !isLoading && !isSaving,
+                            shape = RoundedCornerShape(100.dp),
+                            color = White,
+                            border = BorderStroke(
+                                1.dp,
+                                BorderDefault
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = 13.dp,
+                                    vertical = 2.dp
+                                ),
+                                verticalAlignment =
+                                    Alignment.CenterVertically,
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        R.drawable.ic_profile_edit
+                                    ),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(12.dp)
+                                )
+
+                                Text(
+                                    text = "운동 환경 수정",
+                                    fontFamily = FitMateFontFamily,
+                                    fontSize = 12.sp,
+                                    color = Gray500
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 집
+                EnvironmentPlaceCard(
+                    title = "집",
+                    description = "홈트레이닝",
+                    iconRes = R.drawable.ic_mypage_home,
+                    isPrimary =
+                        selectedPlace == ExerciseLocation.HOME,
+                    enabled = !isSaving && !isLoading,
+                    onClick = {
+                        if (isEditing) {
+                            draftPlace = ExerciseLocation.HOME
+                        } else {
+                            onOpenHome()
+                        }
+                    }
+                )
+
+                // 야외
+                EnvironmentPlaceCard(
+                    title = "야외",
+                    description = "러닝, 걷기 등",
+                    iconRes =
+                        R.drawable.ic_mypage_fitness_center,
+                    isPrimary =
+                        selectedPlace == ExerciseLocation.OUTDOOR,
+                    enabled = !isSaving && !isLoading,
+                    onClick = {
+                        if (isEditing) {
+                            draftPlace = ExerciseLocation.OUTDOOR
+                        } else {
+                            onOpenOutdoor()
+                        }
+                    }
+                )
+
+                // 헬스장
+                EnvironmentPlaceCard(
+                    title = "헬스장",
+                    description = "다양한 머신과 프리웨이트",
+                    iconRes =
+                        R.drawable.ic_mypage_fitness_center,
+                    isPrimary =
+                        selectedPlace == ExerciseLocation.GYM,
+                    enabled = !isSaving && !isLoading,
+                    onClick = {
+                        if (isEditing) {
+                            draftPlace = ExerciseLocation.GYM
+                        } else {
+                            onOpenGym()
+                        }
+                    }
+                )
+
+                // 운동 환경 안내
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Blue100,
+                    border = BorderStroke(1.dp, Blue200)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp)
+                    ) {
+                        Text(
+                            text = "운동 환경도 루틴에 반영돼요.",
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Blue700
+                        )
+
+                        Text(
+                            text = "FitMate는 등록된 운동장소와 운동기구를 확인해 실제로 할 수 있는 운동으로 루틴을 구성해요.",
+                            fontFamily = FitMateFontFamily,
+                            fontSize = 12.sp,
+                            color = Blue900
+                        )
+                    }
+                }
+
+                // 조회 및 저장 실패 안내
+                if (errorMessage != null && !isSaving) {
+                    Text(
+                        text = errorMessage,
+                        modifier = Modifier.padding(
+                            horizontal = 4.dp,
+                            vertical = 8.dp
+                        ),
+                        fontFamily = FitMateFontFamily,
+                        fontSize = 12.sp,
+                        color = Red500
+                    )
+
+                    if (!isEditing) {
+                        Surface(
+                            onClick = onRetry,
+                            enabled = !isLoading,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = White,
+                            border = BorderStroke(
+                                1.dp,
+                                Blue600
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(
+                                    vertical = 12.dp
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "다시 시도",
+                                    fontFamily = FitMateFontFamily,
+                                    fontSize = 14.sp,
+                                    color = Blue600
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // 집
-            EnvironmentPlaceCard(
-                title = "집",
-                description = "홈트레이닝",
-                iconRes = R.drawable.ic_mypage_home,
-                isPrimary =
-                    selectedPlace == ExerciseLocation.HOME,
-                enabled = !isSaving && !isLoading,
-                onClick = {
-                    if (isEditing) {
-                        draftPlace = ExerciseLocation.HOME
-                    } else {
-                        onOpenHome()
-                    }
-                }
-            )
-
-            // 야외
-            EnvironmentPlaceCard(
-                title = "야외",
-                description = "러닝, 걷기 등",
-                iconRes =
-                    R.drawable.ic_mypage_fitness_center,
-                isPrimary =
-                    selectedPlace == ExerciseLocation.OUTDOOR,
-                enabled = !isSaving && !isLoading,
-                onClick = {
-                    if (isEditing) {
-                        draftPlace = ExerciseLocation.OUTDOOR
-                    } else {
-                        onOpenOutdoor()
-                    }
-                }
-            )
-
-            // 헬스장
-            EnvironmentPlaceCard(
-                title = "헬스장",
-                description = "다양한 머신과 프리웨이트",
-                iconRes =
-                    R.drawable.ic_mypage_fitness_center,
-                isPrimary =
-                    selectedPlace == ExerciseLocation.GYM,
-                enabled = !isSaving && !isLoading,
-                onClick = {
-                    if (isEditing) {
-                        draftPlace = ExerciseLocation.GYM
-                    } else {
-                        onOpenGym()
-                    }
-                }
-            )
-
-            // 운동 환경 안내
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = Blue100,
-                border = BorderStroke(1.dp, Blue200)
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp)
-                ) {
-                    Text(
-                        text = "운동 환경도 루틴에 반영돼요.",
-                        fontFamily = FitMateFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Blue700
-                    )
-
-                    Text(
-                        text = "FitMate는 등록된 운동장소와 운동기구를 확인해 실제로 할 수 있는 운동으로 루틴을 구성해요.",
-                        fontFamily = FitMateFontFamily,
-                        fontSize = 12.sp,
-                        color = Blue900
-                    )
-                }
-            }
-
-            // 조회 및 저장 실패 안내
-            if (errorMessage != null && !isSaving) {
-                Text(
-                    text = errorMessage,
-                    modifier = Modifier.padding(
-                        horizontal = 4.dp,
-                        vertical = 8.dp
-                    ),
-                    fontFamily = FitMateFontFamily,
-                    fontSize = 12.sp,
-                    color = Red500
-                )
-
-                if (!isEditing) {
-                    Surface(
-                        onClick = onRetry,
-                        enabled = !isLoading,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = White,
-                        border = BorderStroke(
-                            1.dp,
-                            Blue600
+            // 수정 모드에서만 저장 버튼 표시
+            if (isEditing) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 14.dp
                         )
+                ) {
+                    Surface(
+                        onClick = {
+                            val location = draftPlace
+
+                            if (location != null) {
+                                if (location == primaryLocation) {
+                                    // 변경된 값이 없으면 API 호출 생략
+                                    isEditing = false
+                                    pendingLocation = null
+                                } else {
+                                    pendingLocation = location
+                                    onSavePrimaryLocation(location)
+                                }
+                            }
+                        },
+                        enabled =
+                            !isSaving &&
+                                    !isLoading &&
+                                    pendingLocation == null &&
+                                    draftPlace != null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        color = if (isSaving) {
+                            Gray300
+                        } else {
+                            Blue600
+                        },
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Box(
-                            modifier = Modifier.padding(
-                                vertical = 12.dp
-                            ),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "다시 시도",
-                                fontFamily = FitMateFontFamily,
-                                fontSize = 14.sp,
-                                color = Blue600
+                                text = if (isSaving) {
+                                    "저장 중..."
+                                } else {
+                                    "변경사항 저장"
+                                },
+                                fontFamily = FitMateNumberFontFamily,
+                                fontSize = 16.sp,
+                                color = White
                             )
                         }
-                    }
-                }
-            }
-        }
-
-        // 수정 모드에서만 저장 버튼 표시
-        if (isEditing) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 14.dp
-                    )
-            ) {
-                Surface(
-                    onClick = {
-                        val location = draftPlace
-
-                        if (location != null) {
-                            if (location == primaryLocation) {
-                                // 변경된 값이 없으면 API 호출 생략
-                                isEditing = false
-                                pendingLocation = null
-                            } else {
-                                pendingLocation = location
-                                onSavePrimaryLocation(location)
-                            }
-                        }
-                    },
-                    enabled =
-                        !isSaving &&
-                                !isLoading &&
-                                pendingLocation == null &&
-                                draftPlace != null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    color = if (isSaving) {
-                        Gray300
-                    } else {
-                        Blue600
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isSaving) {
-                                "저장 중..."
-                            } else {
-                                "변경사항 저장"
-                            },
-                            fontFamily = FitMateNumberFontFamily,
-                            fontSize = 16.sp,
-                            color = White
-                        )
                     }
                 }
             }
@@ -459,6 +459,8 @@ private fun EnvironmentPlaceCard(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "내 운동 환경"

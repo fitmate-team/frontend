@@ -62,6 +62,7 @@ fun FitMateTitleTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
+    backIconRes: Int = R.drawable.ic_arrow_left,
     bottomContent: (@Composable () -> Unit)? = null
 ) {
     TopBarContainer(
@@ -69,7 +70,7 @@ fun FitMateTitleTopBar(
         modifier = modifier,
         height = if (bottomContent != null) SearchTopBarHeight else TopBarHeight
     ) {
-        BackArrowButton(onClick = onBack)
+        BackArrowButton(onClick = onBack, iconRes = backIconRes)
         Text(
             text = title,
             style = fitMateDisplayTextStyle(20.sp, 24.sp),
@@ -231,7 +232,7 @@ private fun TopBarContainer(
 
 // 화살표(13.2 x 20.2)가 x=21.8, y=29.9에 오도록 48dp 터치 영역을 배치한다
 @Composable
-private fun BackArrowButton(onClick: () -> Unit) {
+private fun BackArrowButton(onClick: () -> Unit, iconRes: Int = R.drawable.ic_arrow_left) {
     val arrowWidth = 13.2457.dp
     val arrowHeight = 20.2299.dp
     Box(
@@ -245,7 +246,7 @@ private fun BackArrowButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_arrow_left),
+            painter = painterResource(iconRes),
             contentDescription = "뒤로",
             tint = TextPrimary,
             modifier = Modifier.size(arrowWidth, arrowHeight)

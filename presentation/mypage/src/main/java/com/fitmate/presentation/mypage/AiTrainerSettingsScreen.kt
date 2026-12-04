@@ -256,6 +256,8 @@ fun AiTrainerSettingsScreen(
 // =========================
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "AI Trainer 설정"

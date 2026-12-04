@@ -2,6 +2,8 @@
 package com.fitmate.presentation.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -38,7 +40,7 @@ fun FitMateDialog(
             shadowElevation = 8.dp
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)
             ) {
                 Text(
                     text = title,

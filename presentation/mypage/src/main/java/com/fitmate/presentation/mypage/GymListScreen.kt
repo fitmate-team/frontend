@@ -337,6 +337,8 @@ private fun GymEquipmentChip(
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     showSystemUi = false,
     name = "내 헬스장"
@@ -389,6 +391,8 @@ private fun GymListScreenPreview() {
 }
 
 @Preview(
+    widthDp = 360,
+    heightDp = 640,
     showBackground = true,
     name = "내 헬스장 - 빈 화면"
 )
