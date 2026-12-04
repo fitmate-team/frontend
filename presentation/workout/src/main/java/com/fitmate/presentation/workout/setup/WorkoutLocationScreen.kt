@@ -1,6 +1,9 @@
 package com.fitmate.presentation.workout.setup
 
 import androidx.compose.foundation.BorderStroke
+import com.fitmate.presentation.designsystem.component.FitHeightColumn
+import com.fitmate.presentation.designsystem.component.WorkoutTopBar
+import com.fitmate.presentation.designsystem.component.WorkoutTitleDescriptionSpacing
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.outlined.Warning
@@ -16,11 +18,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -127,358 +133,327 @@ fun WorkoutLocationScreen(
             .background(White)
     ) {
 
-        // =========================
-        // 상단 헤더
-        // =========================
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            Icon(
-                painter = painterResource(
-                    R.drawable.ic_workout_back
-                ),
-                contentDescription = "뒤로가기",
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onBack),
-                tint = Color.Unspecified
-            )
-
-            Text(
-                text = "운동 장소 변경",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-        }
-
-        HorizontalDivider(
-            color = BorderDefault
-        )
+        WorkoutTopBar(title = "운동 장소 변경", onBack = onBack)
 
         // =========================
         // 본문
         // =========================
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 24.dp,
-                    vertical = 24.dp
-                )
-        ) {
-
-            Text(
-                text = "오늘은 어디에서 운동하나요?",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-
-            Spacer(
-                modifier = Modifier.height(4.dp)
-            )
-
-            Text(
-                text = "현재 루틴: $currentGym 기준 루틴",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-
-            Spacer(
-                modifier = Modifier.height(24.dp)
-            )
-
-            // =========================
-            // 헬스장 카드
-            // =========================
-
+        FitHeightColumn(Modifier.weight(1f)) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        color = if (selectedPlace == WorkoutPlace.GYM)
-                            Blue100
-                        else
-                            White,
-                        shape = RoundedCornerShape(16.dp)
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 24.dp
                     )
-                    .border(
-                        width = 1.2.dp,
-                        color = if (selectedPlace == WorkoutPlace.GYM)
-                            Blue500
-                        else
-                            BorderDefault,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .clickable {
-                        selectedPlace = WorkoutPlace.GYM
-                    }
-                    .padding(16.dp)
             ) {
 
-                // 헬스장 정보
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Text(
+                    text = "오늘은 어디에서 운동하나요?",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontFamily = FitMateNumberFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+
+                Spacer(
+                    modifier = Modifier.height(WorkoutTitleDescriptionSpacing)
+                )
+
+                Text(
+                    text = "현재 루틴: $currentGym 기준 루틴",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+
+                Spacer(
+                    modifier = Modifier.height(24.dp)
+                )
+
+                // =========================
+                // 헬스장 카드
+                // =========================
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = if (selectedPlace == WorkoutPlace.GYM)
+                                Blue100
+                            else
+                                White,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .border(
+                            width = 1.2.dp,
+                            color = if (selectedPlace == WorkoutPlace.GYM)
+                                Blue500
+                            else
+                                BorderDefault,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable {
+                            selectedPlace = WorkoutPlace.GYM
+                        }
+                        .padding(16.dp)
                 ) {
 
-                    WorkoutLocationIcon(
-                        place = WorkoutPlace.GYM,
-                        selected = selectedPlace == WorkoutPlace.GYM
-                    )
-
-                    Column {
-
-                        Text(
-                            text = "헬스장",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-
-                        Spacer(
-                            modifier = Modifier.height(6.dp)
-                        )
-
-                        Text(
-                            text = "다양한 머신과 프리웨이트",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                    }
-                }
-
-                // 헬스장 선택 시 카드 내부 드롭다운
-                if (selectedPlace == WorkoutPlace.GYM) {
-
-                    Spacer(
-                        modifier = Modifier.height(20.dp)
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                White,
-                                RoundedCornerShape(12.dp)
-                            )
-                            .border(
-                                1.dp,
-                                BorderDefault,
-                                RoundedCornerShape(12.dp)
-                            )
+                    // 헬스장 정보
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
 
-                        // 선택된 헬스장
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clickable {
-                                    expanded = !expanded
-                                }
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        WorkoutLocationIcon(
+                            place = WorkoutPlace.GYM,
+                            selected = selectedPlace == WorkoutPlace.GYM
+                        )
+
+                        Column {
 
                             Text(
-                                text = selectedGym.ifBlank {
-                                    "등록된 헬스장이 없어요."
-                                },
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (selectedGym.isBlank())
-                                    TextSecondary
-                                else
-                                    TextPrimary
+                                text = "헬스장",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
 
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = "헬스장 목록",
-                                tint = TextPrimary
+                            Spacer(
+                                modifier = Modifier.height(6.dp)
+                            )
+
+                            Text(
+                                text = "다양한 머신과 프리웨이트",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
                             )
                         }
+                    }
 
-                        // 펼쳐지는 목록
-                        if (expanded) {
+                    // 헬스장 선택 시 카드 내부 드롭다운
+                    if (selectedPlace == WorkoutPlace.GYM) {
 
-                            HorizontalDivider(
-                                color = BorderDefault
-                            )
+                        Spacer(
+                            modifier = Modifier.height(20.dp)
+                        )
 
-                            validGymOptions.forEachIndexed { index, gym ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    White,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .border(
+                                    1.dp,
+                                    BorderDefault,
+                                    RoundedCornerShape(12.dp)
+                                )
+                        ) {
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(48.dp)
-                                        .clickable {
-                                            selectedGym = gym
-                                            expanded = false
-                                        }
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                            // 선택된 헬스장
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .clickable {
+                                        expanded = !expanded
+                                    }
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
 
-                                    Text(
-                                        text = gym,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextPrimary
-                                    )
-                                }
+                                Text(
+                                    text = selectedGym.ifBlank {
+                                        "등록된 헬스장이 없어요."
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (selectedGym.isBlank())
+                                        TextSecondary
+                                    else
+                                        TextPrimary
+                                )
 
-                                if (index != validGymOptions.lastIndex) {
-                                    HorizontalDivider(
-                                        color = BorderDefault
-                                    )
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_record_dropdown_arrow),
+                                    contentDescription = "헬스장 목록",
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(24.dp).rotate(if (expanded) 180f else 0f)
+                                )
+                            }
+
+                            // 펼쳐지는 목록
+                            if (expanded) {
+
+                                HorizontalDivider(
+                                    color = BorderDefault
+                                )
+
+                                validGymOptions.forEachIndexed { index, gym ->
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .clickable {
+                                                selectedGym = gym
+                                                expanded = false
+                                            }
+                                            .padding(horizontal = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+
+                                        Text(
+                                            text = gym,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = TextPrimary
+                                        )
+                                    }
+
+                                    if (index != validGymOptions.lastIndex) {
+                                        HorizontalDivider(
+                                            color = BorderDefault
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            // =========================
-            // 집 카드
-            // =========================
-
-            WorkoutLocationOption(
-                place = WorkoutPlace.HOME,
-                selectedPlace = selectedPlace,
-                title = "집",
-                subtitle = "홈트레이닝",
-                onClick = {
-                    selectedPlace = WorkoutPlace.HOME
-                    expanded = false
-                }
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            // =========================
-            // 야외 카드
-            // =========================
-
-            WorkoutLocationOption(
-                place = WorkoutPlace.OUTDOOR,
-                selectedPlace = selectedPlace,
-                title = "야외",
-                subtitle = "러닝, 걷기 등",
-                onClick = {
-                    selectedPlace = WorkoutPlace.OUTDOOR
-                    expanded = false
-                }
-            )
-
-            // =========================
-            // 루틴 변경 안내
-            // =========================
-
-            if (isChanged) {
 
                 Spacer(
                     modifier = Modifier.height(12.dp)
                 )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = Color(0xFFFFF8E8),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = Color(0xFFFFC04D),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .padding(
-                            horizontal = 12.dp,
-                            vertical = 12.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                // =========================
+                // 집 카드
+                // =========================
 
-                    Icon(
-                        imageVector = Icons.Outlined.Warning,
-                        contentDescription = null,
-                        tint = Color(0xFFFF9800),
-                        modifier = Modifier.size(18.dp)
-                    )
-
-                    Text(
-                        text = "현재 루틴에는 헬스장 머신 운동이 포함되어 있어요.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFE58A00)
-                    )
-                }
-            }
-        }
-
-        // =========================
-        // 하단 버튼
-        // =========================
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 24.dp,
-                    vertical = 16.dp
+                WorkoutLocationOption(
+                    place = WorkoutPlace.HOME,
+                    selectedPlace = selectedPlace,
+                    title = "집",
+                    subtitle = "홈트레이닝",
+                    onClick = {
+                        selectedPlace = WorkoutPlace.HOME
+                        expanded = false
+                    }
                 )
-        ) {
 
-            PrimaryWorkoutButton(
-                label = when {
-                    isLoading -> "확인 중..."
-                    isChanged -> "오늘 루틴 조정하기"
-                    else -> "완료"
-                },
-                onClick = {
-                    if (!isLoading) {
+                Spacer(
+                    modifier = Modifier.height(12.dp)
+                )
 
-                        val hasNoGym =
-                            selectedPlace == WorkoutPlace.GYM &&
-                                    selectedGymName == null
+                // =========================
+                // 야외 카드
+                // =========================
 
-                        if (
-                            hasNoGym ||
-                            (
-                                    isChanged &&
-                                            requiresEquipmentSetup(
-                                                selectedPlace,
-                                                selectedGymName
-                                            )
-                                    )
-                        ) {
-                            showEquipmentSetupDialog = true
-                        } else {
-                            onConfirm(
-                                selectedPlace,
-                                selectedGymName
+                WorkoutLocationOption(
+                    place = WorkoutPlace.OUTDOOR,
+                    selectedPlace = selectedPlace,
+                    title = "야외",
+                    subtitle = "러닝, 걷기 등",
+                    onClick = {
+                        selectedPlace = WorkoutPlace.OUTDOOR
+                        expanded = false
+                    }
+                )
+
+                // =========================
+                // 루틴 변경 안내
+                // =========================
+
+                if (isChanged) {
+
+                    Spacer(
+                        modifier = Modifier.height(12.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                color = Color(0xFFFFF8E8),
+                                shape = RoundedCornerShape(10.dp)
                             )
-                        }
+                            .border(
+                                width = 1.dp,
+                                color = Color(0xFFFFC04D),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = 12.dp
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Outlined.Warning,
+                            contentDescription = null,
+                            tint = Color(0xFFFF9800),
+                            modifier = Modifier.size(18.dp)
+                        )
+
+                        Text(
+                            text = "현재 루틴에는 헬스장 머신 운동이 포함되어 있어요.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFE58A00)
+                        )
                     }
                 }
-            )
+            }
+
+            // =========================
+            // 하단 버튼
+            // =========================
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 16.dp
+                    )
+            ) {
+
+                PrimaryWorkoutButton(
+                    label = when {
+                        isLoading -> "확인 중..."
+                        isChanged -> "오늘 루틴 조정하기"
+                        else -> "완료"
+                    },
+                    onClick = {
+                        if (!isLoading) {
+
+                            val hasNoGym =
+                                selectedPlace == WorkoutPlace.GYM &&
+                                        selectedGymName == null
+
+                            if (
+                                hasNoGym ||
+                                (
+                                        isChanged &&
+                                                requiresEquipmentSetup(
+                                                    selectedPlace,
+                                                    selectedGymName
+                                                )
+                                        )
+                            ) {
+                                showEquipmentSetupDialog = true
+                            } else {
+                                onConfirm(
+                                    selectedPlace,
+                                    selectedGymName
+                                )
+                            }
+                        }
+                    }
+                )
+            }
         }
     }
 }
@@ -655,6 +630,7 @@ private fun WorkoutEquipmentSetupDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -673,7 +649,7 @@ private fun WorkoutEquipmentSetupDialog(
 
                 Text(
                     text = "운동 환경을 설정해주세요!",
-                    fontFamily = FitMateFontFamily,
+                    fontFamily = FitMateNumberFontFamily,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -757,5 +733,13 @@ private fun WorkoutEquipmentSetupDialog(
                 )
             }
         }
+    }
+}
+
+@Preview(name = "운동 환경 미설정 안내", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun WorkoutEquipmentSetupDialogPreview() {
+    FitMateTheme {
+        WorkoutEquipmentSetupDialog("헬스장", true, {}, {}, {})
     }
 }
