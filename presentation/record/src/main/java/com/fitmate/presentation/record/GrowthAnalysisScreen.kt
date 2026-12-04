@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.fitmate.domain.model.BodyCompositionGrowth
 import com.fitmate.domain.model.GrowthExercise
@@ -219,6 +220,8 @@ fun GrowthAnalysisScreen(
 // 3. 성장 분석 콘텐츠
 // ========================================
 
+private val LocalPreviewExerciseMenu = staticCompositionLocalOf { false }
+
 @Composable
 fun GrowthAnalysisContent(
     modifier: Modifier = Modifier,
@@ -235,9 +238,8 @@ fun GrowthAnalysisContent(
         mutableStateOf<Long?>(null)
     }
 
-    var expanded by remember {
-        mutableStateOf(false)
-    }
+    val previewExerciseMenu = LocalPreviewExerciseMenu.current
+    var expanded by remember { mutableStateOf(previewExerciseMenu) }
 
     val analysis = uiState.growthAnalysis
 
@@ -301,7 +303,7 @@ fun GrowthAnalysisContent(
                 ?.exerciseId
                 ?: exercises.firstOrNull()?.exerciseId
 
-        expanded = false
+        expanded = previewExerciseMenu
 
         val exerciseId = selectedExerciseId
 
@@ -363,11 +365,17 @@ fun GrowthAnalysisContent(
             ?.roundToInt()
     }
 
-    val scrollState = rememberScrollState()
+    val scrollState = rememberScrollState(
+        initial = if (previewExerciseMenu) with(LocalDensity.current) { 500.dp.roundToPx() } else 0
+    )
     val density = LocalDensity.current
     var viewportTop by remember { mutableFloatStateOf(0f) }
-    var viewportHeight by remember { mutableIntStateOf(0) }
-    var exerciseButtonBottom by remember { mutableFloatStateOf(0f) }
+    var viewportHeight by remember {
+        mutableIntStateOf(if (previewExerciseMenu) with(density) { 640.dp.roundToPx() } else 0)
+    }
+    var exerciseButtonBottom by remember {
+        mutableFloatStateOf(if (previewExerciseMenu) with(density) { 148.dp.toPx() } else 0f)
+    }
 
     BackHandler(enabled = expanded) { expanded = false }
 
@@ -590,14 +598,14 @@ fun GrowthAnalysisContent(
             Spacer(Modifier.height(23.dp))
         }
 
-        if (expanded && exercises.isNotEmpty()) {
+        if (expanded && availableExercises.isNotEmpty()) {
             val menuTop = (exerciseButtonBottom - viewportTop)
                 .roundToInt() - with(density) { 1.dp.roundToPx() }
             val availableHeight = with(density) { (viewportHeight - menuTop).toDp() }
 
             LaunchedEffect(Unit) {
                 if (availableHeight < ExerciseDropdownItemHeight) {
-                    val targetHeight = ExerciseDropdownItemHeight * minOf(exercises.size, 3)
+                    val targetHeight = ExerciseDropdownItemHeight * minOf(availableExercises.size, 3)
                     scrollState.animateScrollBy(
                         with(density) { (targetHeight - availableHeight).toPx() }
                     )
@@ -618,7 +626,7 @@ fun GrowthAnalysisContent(
                         .offset { IntOffset(0, menuTop) }
                         .padding(horizontal = 24.dp)
                         .heightIn(max = minOf(320.dp, availableHeight)),
-                    exercises = exercises,
+                    exercises = availableExercises,
                     onExerciseSelected = { exercise ->
                         selectedExerciseId = exercise.exerciseId
                         expanded = false
@@ -1301,6 +1309,16 @@ private fun GrowthErrorContent(
                 ),
                 color = Blue600
             )
+        }
+    }
+}
+
+@Preview(name = "성장 분석 — 운동 선택 목록", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun GrowthExerciseMenuPreview() {
+    FitMateTheme {
+        CompositionLocalProvider(LocalPreviewExerciseMenu provides true) {
+            GrowthAnalysisContent(uiState = growthPreviewState(), onExerciseSelected = {}, onRetry = {})
         }
     }
 }

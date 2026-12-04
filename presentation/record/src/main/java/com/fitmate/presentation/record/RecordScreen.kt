@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
@@ -133,34 +134,39 @@ fun RecordScreen(
     viewModel: RecordViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    var tab by remember {
-        mutableIntStateOf(0)
-    }
-
-    val today = LocalDate.now(
-        ZoneId.of("Asia/Seoul")
+    LaunchedEffect(viewModel) { viewModel.loadMonthlyRecords() }
+    RecordContent(
+        uiState = uiState,
+        onOpenWorkoutDetail = onOpenWorkoutDetail,
+        onLoadGrowth = { viewModel.loadGrowthAnalysis() },
+        onRetryGrowth = { viewModel.loadGrowthAnalysis(forceRefresh = true) },
+        onExerciseSelected = viewModel::loadExerciseGrowth,
+        onPreviousMonth = viewModel::selectPreviousMonth,
+        onNextMonth = viewModel::selectNextMonth,
+        onRetryMonthly = { viewModel.loadMonthlyRecords() }
     )
+}
 
+@Composable
+internal fun RecordContent(
+    uiState: RecordUiState,
+    today: LocalDate = LocalDate.now(ZoneId.of("Asia/Seoul")),
+    initialTab: Int = 0,
+    onOpenWorkoutDetail: (Long) -> Unit = {},
+    onLoadGrowth: () -> Unit = {},
+    onRetryGrowth: () -> Unit = {},
+    onExerciseSelected: (Long) -> Unit = {},
+    onPreviousMonth: () -> Unit = {},
+    onNextMonth: () -> Unit = {},
+    onRetryMonthly: () -> Unit = {}
+) {
+    var tab by remember { mutableIntStateOf(initialTab) }
     val month = uiState.selectedMonth
-
-    // 날짜별 운동 기록 필터링
-    var chosen by remember(month) {
-        mutableStateOf<LocalDate?>(null)
-    }
-
+    var chosen by remember(month) { mutableStateOf<LocalDate?>(null) }
     val monthlyRecord = uiState.monthlyRecord
 
-    // 기록 화면 진입 시 월별 기록 조회
-    LaunchedEffect(viewModel) {
-        viewModel.loadMonthlyRecords()
-    }
-
-    // 성장 분석 탭 진입 시 API 호출
     LaunchedEffect(tab) {
-        if (tab == 1) {
-            viewModel.loadGrowthAnalysis()
-        }
+        if (tab == 1) onLoadGrowth()
     }
 
     Column(
@@ -204,12 +210,8 @@ fun RecordScreen(
             GrowthAnalysisContent(
                 modifier = Modifier.weight(1f),
                 uiState = uiState,
-                onExerciseSelected = viewModel::loadExerciseGrowth,
-                onRetry = {
-                    viewModel.loadGrowthAnalysis(
-                        forceRefresh = true
-                    )
-                }
+                onExerciseSelected = onExerciseSelected,
+                onRetry = onRetryGrowth
             )
 
         } else {
@@ -241,7 +243,7 @@ fun RecordScreen(
 
                     onPrevious = {
                         chosen = null
-                        viewModel.selectPreviousMonth()
+                        onPreviousMonth()
                     },
 
                     onNext = {
@@ -250,7 +252,7 @@ fun RecordScreen(
                             )
                         ) {
                             chosen = null
-                            viewModel.selectNextMonth()
+                            onNextMonth()
                         }
                     },
 
@@ -313,7 +315,7 @@ fun RecordScreen(
 
                         TextButton(
                             onClick = {
-                                viewModel.loadMonthlyRecords()
+                                onRetryMonthly()
                             }
                         ) {
                             Text(
@@ -422,7 +424,7 @@ fun RecordScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(86.dp)
+                                .heightIn(min = 86.dp)
                                 .clickable {
                                     onOpenWorkoutDetail(
                                         workout.workoutRecordId
@@ -537,7 +539,8 @@ fun RecordScreen(
                                             if (workout.exerciseNames.size > 2) " 등" else "",
                                     style = recordStyle(12),
                                     color = Gray600,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
