@@ -153,8 +153,12 @@ import java.time.format.DateTimeFormatter
 import com.fitmate.presentation.record.RecordViewModel
 import com.fitmate.presentation.workout.result.toAnalysisItems
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
 
+
+private const val NEXT_ROUTINE_APPLIED = "next_routine_applied"
 
 private const val WORKOUT_PROGRESS_WITH_ID =
     "workout_progress/{workoutRecordId}/{dailyRoutineId}"
@@ -255,7 +259,16 @@ fun FitMateNavHost() {
         ) {
 
             // 홈 / 루틴 탭은 들어올 때마다 서버에서 다시 불러온다
-            composable(Route.HOME) {
+            composable(Route.HOME) { homeEntry ->
+                val context = LocalContext.current
+                val routineApplied by homeEntry.savedStateHandle
+                    .getStateFlow(NEXT_ROUTINE_APPLIED, false).collectAsStateWithLifecycle()
+                LaunchedEffect(homeEntry, routineApplied) {
+                    if (routineApplied) {
+                        homeEntry.savedStateHandle[NEXT_ROUTINE_APPLIED] = false
+                        Toast.makeText(context, "다음 루틴에 반영되었습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                }
                 val viewModel: HomeViewModel = hiltViewModel()
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 // 들어올 때마다, 그리고 날짜가 바뀌면 다시 불러온다 (오늘의 운동이 다음날로 넘어간다)
@@ -1535,6 +1548,8 @@ fun FitMateNavHost() {
                         analysisState.isAdjustmentsApplied &&
                         !isAutoApplyMode
                     ) {
+                        navController.getBackStackEntry(Route.HOME)
+                            .savedStateHandle[NEXT_ROUTINE_APPLIED] = true
                         navController.navigate(Route.HOME) {
                             popUpTo(Route.HOME) {
                                 inclusive = false
@@ -1633,11 +1648,23 @@ fun FitMateNavHost() {
 
                                 if (recommendation != null && uiState.isFinished) {
 
+                                    val selectedIds = selectedItems.map { it.id }.toSet()
+                                    val isAutoApply = uiState.aiTrainerSettings.autoApplyEnabled
+                                    val changes = recommendation.exercises.mapIndexed { index, exercise ->
+                                        index + 1 in selectedIds &&
+                                            (isAutoApply || exercise.current != exercise.recommended)
+                                    }
+
+                                    if (!isAutoApply && changes.none { it }) {
+                                        navController.navigate(Route.HOME) {
+                                            popUpTo(Route.HOME) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                        return@WorkoutProgressScreen
+                                    }
+
                                     val request = ApplyWorkoutAdjustments(
                                         exercises = recommendation.exercises.mapIndexed { index, exercise ->
-
-                                            val isSelected =
-                                                selectedItems.any { it.id == index + 1 }
 
                                             ApplyWorkoutAdjustmentExercise(
                                                 exerciseId = exercise.exerciseId,
@@ -1645,7 +1672,7 @@ fun FitMateNavHost() {
                                                 reps = exercise.recommended.reps,
                                                 setCount = exercise.recommended.setCount,
                                                 durationSeconds = exercise.recommended.durationSeconds,
-                                                apply = isSelected
+                                                apply = changes[index]
                                             )
                                         }
                                     )
