@@ -25,7 +25,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitmate.domain.model.ExerciseLocation
 import com.fitmate.domain.model.MemberInfo
+import com.fitmate.domain.model.MemberWorkoutEnvironments
 import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.component.FitMateSkeleton
 import com.fitmate.presentation.designsystem.theme.*
@@ -68,7 +70,8 @@ fun MyPageScreen(
     member: MemberInfo? = null,
     isLoading: Boolean = false,
     errorMessage: String? = null,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    workoutEnvironments: MemberWorkoutEnvironments? = null
 ) {
     Column(
         modifier = Modifier
@@ -318,9 +321,20 @@ fun MyPageScreen(
                                             .weight(1f)
                                     )
 
+                                    val location = workoutEnvironments?.primaryLocation
+                                        ?: member.exerciseLocation
+                                    val gymName = if (location == ExerciseLocation.GYM) {
+                                        workoutEnvironments?.environments?.firstNotNullOfOrNull {
+                                            it.gymName?.takeIf { name ->
+                                                it.location == ExerciseLocation.GYM && name.isNotBlank()
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    }
+
                                     ProfileInfoItem(
-                                        value = member.exerciseLocation
-                                            .toUiLabel(),
+                                        value = gymName ?: location.toUiLabel(),
                                         label = "운동 장소",
                                         modifier = Modifier
                                             .weight(1f)
