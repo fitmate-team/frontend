@@ -322,6 +322,11 @@ fun GrowthAnalysisContent(
         )
     }
 
+    // 현재 선택된 운동을 제외한 드롭다운 목록
+    val availableExercises = exercises.filter {
+        it.exerciseId != currentExercise?.exerciseId
+    }
+
     // 선택한 운동과 조회 결과의 ID가 일치할 때만 사용
     val exerciseGrowth = uiState.exerciseGrowth
         ?.takeIf {
@@ -490,7 +495,7 @@ fun GrowthAnalysisContent(
                     currentExercise?.exerciseName
                         ?: "운동 기록 없음",
 
-                enabled = exercises.isNotEmpty(),
+                enabled = availableExercises.isNotEmpty(),
 
                 expanded = expanded,
 
