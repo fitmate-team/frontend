@@ -31,13 +31,13 @@ import com.fitmate.presentation.designsystem.theme.MinTouchTarget
 import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.BorderDefault
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
-import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 설정값 변경 항목 (목표, 운동 빈도 등). 하단 구분선 포함
 // onEditClick이 null이면 수정 버튼 자리를 비워둔다 (수정할 수 없는 항목)
@@ -65,17 +65,17 @@ fun SettingChangeItem(
                 modifier = Modifier.size(18.dp)
             )
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing1)
+                // Figma: 라벨(16.5)과 값(21)이 간격 없이 붙어 있다
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = label,
-                    style = fitMateTextStyle(11.sp, 16.5.sp),
+                    style = fitMateTextStyle(11.sp, 16.5.sp).withFullLineHeight(),
                     color = TextSecondary
                 )
                 Text(
                     text = value,
-                    style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold),
+                    style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold).withFullLineHeight(),
                     color = TextPrimary
                 )
             }

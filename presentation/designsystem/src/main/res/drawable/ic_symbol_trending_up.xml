@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "trending_up" (wght700fill1). Figma 아이콘 폰트와 같은 굵기 / 채움 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M91-234q-19-18-19-44t18-45l202-202q37-37 89-37t89 37l71 71 158-158h-30q-26 0-44.5-18.5T606-675q0-26 18.5-44.5T669-738h182q26 0 44.5 18.5T914-675v181q0 26-18.5 44.5T851-431q-26 0-44.5-18.5T788-494v-30L630-366q-37 37-89 37t-89-37l-71-70-202 202q-18 18-44 18t-44-18Z" />
+    </group>
+</vector>

@@ -50,6 +50,7 @@ import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateDisplayTextStyle
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 @Composable
 fun LoginScreen(
@@ -85,13 +86,13 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(Spacing5))
             Text(
                 text = "FitMate",
-                style = fitMateDisplayTextStyle(32.sp, 40.sp, letterSpacing = (-0.5).sp),
+                style = fitMateDisplayTextStyle(32.sp, 40.sp, letterSpacing = (-0.5).sp).withFullLineHeight(),
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "나에게 맞는 운동을 시작해보세요.",
-                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Thin),
+                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Thin).withFullLineHeight(),
                 color = Gray600
             )
         }
@@ -138,7 +139,7 @@ fun LoginScreen(
         ) {
             Text(
                 text = "아이디/비밀번호 찾기",
-                style = fitMateTextStyle(14.sp, 21.sp),
+                style = fitMateTextStyle(14.sp, 21.sp).withFullLineHeight(),
                 color = TextSecondary
             )
         }
@@ -153,7 +154,7 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(Spacing4))
         Text(
             text = "아직 회원이 아니신가요?",
-            style = fitMateTextStyle(14.sp, 21.sp),
+            style = fitMateTextStyle(14.sp, 21.sp).withFullLineHeight(),
             color = TextSecondary
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -166,7 +167,7 @@ fun LoginScreen(
         ) {
             Text(
                 text = "회원가입",
-                style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold, letterSpacing = 0.14.sp)
+                style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold, letterSpacing = 0.14.sp).withFullLineHeight()
                     .copy(textDecoration = TextDecoration.Underline),
                 color = Blue600
             )

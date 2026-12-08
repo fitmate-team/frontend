@@ -38,6 +38,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 요일별 루틴. title이 null이면 휴식일
 data class RoutineDayPlan(
@@ -115,12 +116,13 @@ fun RoutineScreen(
                         WorkoutStat(routine.averageTime, "일별 평균 시간"),
                         WorkoutStat(routine.difficulty, "난이도")
                     ),
-                    style = WorkoutStatsStyle.Boxed
+                    style = WorkoutStatsStyle.Boxed,
+                    fullLineHeight = true
                 )
                 Spacer(modifier = Modifier.height(19.dp))
                 Text(
                     text = "이번 주 일정",
-                    style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold),
+                    style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold).withFullLineHeight(),
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(Spacing3))
@@ -147,7 +149,7 @@ private fun EmptyRoutine(onCreateRoutine: () -> Unit, modifier: Modifier = Modif
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "생성된 루틴이 없어요.\n루틴을 생성하러 가볼까요?",
-                style = fitMateTextStyle(12.sp, 18.sp),
+                style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                 color = TextSecondary,
                 textAlign = TextAlign.Center
             )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Event
@@ -48,7 +49,9 @@ fun AiHandsOffSetupScreen(
                 .fillMaxWidth()
                 .clip(ShapeLarge)
                 .background(White)
-                .border(1.dp, BorderDefault, ShapeLarge)
+                .border(1.332.dp, BorderDefault, ShapeLarge)
+                // Figma 카드 높이 281 (항목 70 x 4 + 테두리)
+                .padding(vertical = 0.5.dp)
         ) {
             SettingChangeItem(icon = Icons.Rounded.Flag, label = "목표", value = condition.goal, onEditClick = null)
             SettingChangeItem(icon = Icons.Rounded.Event, label = "요일", value = condition.daysLabel, onEditClick = onEditSchedule)

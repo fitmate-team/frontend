@@ -27,6 +27,7 @@ import com.fitmate.presentation.designsystem.theme.Spacing2
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val RestTimeButtonShape = RoundedCornerShape(10.dp)
 
@@ -54,7 +55,7 @@ fun RestTimeButton(
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-            ),
+            ).withFullLineHeight(),
             color = if (selected) Blue600 else TextSecondary
         )
     }

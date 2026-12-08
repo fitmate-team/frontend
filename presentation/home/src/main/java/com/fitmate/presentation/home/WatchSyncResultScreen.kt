@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +26,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import com.fitmate.presentation.designsystem.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,10 +53,12 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val SyncedItems = listOf("실제 중량", "반복수", "세트 완료", "휴식 시간", "운동 시간")
 private val DeviceBoxShape = RoundedCornerShape(20.dp)
-private val DividerWidth = 1.3.dp
+// Figma 카드 테두리 / 구분선 1.301. 안쪽 여백(20 / 16)은 테두리 안쪽부터 잰다
+private val DividerWidth = 1.301.dp
 
 // 2.2 워치에서 운동이 끝났을 때
 @Composable
@@ -86,13 +86,13 @@ fun WatchSyncResultScreen(
             Spacer(modifier = Modifier.height(Spacing5))
             Text(
                 text = "Watch 기록을 가져왔어요",
-                style = fitMateTextStyle(24.sp, 36.sp, FontWeight.Bold, letterSpacing = (-0.3).sp),
+                style = fitMateTextStyle(24.sp, 36.sp, FontWeight.Bold, letterSpacing = (-0.3).sp).withFullLineHeight(),
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(Spacing1))
             Text(
                 text = "오늘 운동 기록 ${syncedSetCount}세트가 동기화됐어요.",
-                style = fitMateTextStyle(14.sp, 21.sp),
+                style = fitMateTextStyle(14.sp, 21.sp).withFullLineHeight(),
                 color = TextSecondary
             )
             Spacer(modifier = Modifier.height(28.dp))
@@ -102,7 +102,7 @@ fun WatchSyncResultScreen(
             Spacer(modifier = Modifier.height(Spacing4))
             Text(
                 text = "연결이 끊긴 경우 Watch에 기록을 저장한 뒤\n재연결 시 자동으로 동기화해요.",
-                style = fitMateTextStyle(12.sp, 21.sp),
+                style = fitMateTextStyle(12.sp, 21.sp).withFullLineHeight(),
                 color = TextSecondary,
                 textAlign = TextAlign.Center
             )
@@ -115,7 +115,7 @@ fun WatchSyncResultScreen(
 @Composable
 private fun SyncDevices() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        DeviceBox(icon = Icons.Outlined.Watch, containerColor = White, iconColor = Blue500)
+        DeviceBox(icon = ImageVector.vectorResource(R.drawable.ic_symbol_watch), containerColor = White, iconColor = Blue500)
         Spacer(modifier = Modifier.width(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing1)) {
             SyncDot(color = Blue600, alpha = 0.76f)
@@ -123,7 +123,7 @@ private fun SyncDevices() {
             SyncDot(color = Blue400, alpha = 0.35f)
         }
         Spacer(modifier = Modifier.width(Spacing4))
-        DeviceBox(icon = Icons.Outlined.Smartphone, containerColor = Blue500, iconColor = White)
+        DeviceBox(icon = ImageVector.vectorResource(R.drawable.ic_symbol_smartphone), containerColor = Blue500, iconColor = White)
     }
 }
 
@@ -161,7 +161,7 @@ private fun SyncedItemList() {
             .clip(ShapeLarge)
             .background(White)
             .border(DividerWidth, BorderDefault, ShapeLarge)
-            .padding(horizontal = Spacing5, vertical = Spacing4)
+            .padding(horizontal = Spacing5 + DividerWidth, vertical = Spacing4 + DividerWidth)
     ) {
         SyncedItems.forEachIndexed { index, item ->
             Row(
@@ -178,13 +178,13 @@ private fun SyncedItemList() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_check_circle),
                     contentDescription = null,
                     tint = Green100,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(text = item, style = fitMateTextStyle(14.sp, 21.sp), color = TextPrimary)
+                Text(text = item, style = fitMateTextStyle(14.sp, 21.sp).withFullLineHeight(), color = TextPrimary)
             }
         }
     }

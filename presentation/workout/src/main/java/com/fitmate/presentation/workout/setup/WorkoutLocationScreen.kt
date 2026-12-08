@@ -18,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -214,18 +213,14 @@ fun WorkoutLocationScreen(
 
                             Text(
                                 text = "헬스장",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                // Figma: 제목(16/24) + 설명(12/18), 줄 사이 간격 없음
+                                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(),
                                 color = TextPrimary
-                            )
-
-                            Spacer(
-                                modifier = Modifier.height(6.dp)
                             )
 
                             Text(
                                 text = "다양한 머신과 프리웨이트",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                                 color = TextSecondary
                             )
                         }
@@ -269,7 +264,10 @@ fun WorkoutLocationScreen(
                                         "등록된 헬스장이 없어요."
                                     },
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    // Figma: 선택된 헬스장은 감탄로드 Bold 14 (안내 문구는 보통 굵기)
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = if (selectedGym.isBlank()) FontWeight.Normal else FontWeight.Bold
+                                    ),
                                     color = if (selectedGym.isBlank())
                                         TextSecondary
                                     else
@@ -280,7 +278,8 @@ fun WorkoutLocationScreen(
                                     painter = painterResource(R.drawable.ic_record_dropdown_arrow),
                                     contentDescription = "헬스장 목록",
                                     tint = Color.Unspecified,
-                                    modifier = Modifier.size(24.dp).rotate(if (expanded) 180f else 0f)
+                                    // Figma: 펼친 상태에서도 화살표 방향은 그대로다
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
 
@@ -507,18 +506,14 @@ private fun WorkoutLocationOption(
 
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                // Figma: 제목(16/24) + 설명(12/18), 줄 사이 간격 없음
+                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(),
                 color = TextPrimary
-            )
-
-            Spacer(
-                modifier = Modifier.height(6.dp)
             )
 
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                 color = TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

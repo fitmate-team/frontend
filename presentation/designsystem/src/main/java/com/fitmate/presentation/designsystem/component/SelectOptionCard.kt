@@ -1,6 +1,5 @@
 package com.fitmate.presentation.designsystem.component
 
-import com.fitmate.presentation.designsystem.theme.Spacing1
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 아이콘 + 제목 + 설명으로 된 단일 선택 카드 (운동 경험 / 목표 / 방식 / 시간 등)
 // expandedContent가 있으면 선택됐을 때 카드 아래쪽에 펼쳐 보여준다 (헬스장 이름 입력)
@@ -115,16 +115,16 @@ private fun SelectOptionHeader(
             )
         }
         Spacer(modifier = Modifier.width(Spacing4))
-        // 제목과 설명 사이 4dp
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing1)) {
+        // 제목(24) + 설명(18). 줄 사이 간격 없이 줄 높이만으로 세로 여백을 맞춘다 (Figma)
+        Column {
             Text(
                 text = title,
-                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold),
+                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(),
                 color = TextPrimary
             )
             Text(
                 text = description,
-                style = fitMateTextStyle(12.sp, 18.sp),
+                style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                 color = TextSecondary
             )
         }

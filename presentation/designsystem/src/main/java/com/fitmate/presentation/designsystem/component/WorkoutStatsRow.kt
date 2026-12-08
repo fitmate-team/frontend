@@ -28,6 +28,8 @@ import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import androidx.compose.ui.text.TextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 data class WorkoutStat(val value: String, val label: String)
 
@@ -47,8 +49,11 @@ fun WorkoutStatsRow(
     stats: List<WorkoutStat>,
     modifier: Modifier = Modifier,
     style: WorkoutStatsStyle = WorkoutStatsStyle.TopDivider,
-    valueLabelSpacing: Dp = 6.dp
+    valueLabelSpacing: Dp = 6.dp,
+    // true면 값 / 라벨의 줄 높이(20)를 깎지 않는다. Figma처럼 값과 라벨 사이가 줄 높이만큼 벌어진다
+    fullLineHeight: Boolean = false
 ) {
+    fun TextStyle.lineHeightFix() = if (fullLineHeight) withFullLineHeight() else this
     val containerModifier = when (style) {
         WorkoutStatsStyle.TopDivider -> Modifier.drawBehind {
             drawLine(BorderDefault, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
@@ -78,14 +83,14 @@ fun WorkoutStatsRow(
             ) {
                 Text(
                     text = stat.value,
-                    style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold),
+                    style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold).lineHeightFix(),
                     color = TextPrimary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(valueLabelSpacing))
                 Text(
                     text = stat.label,
-                    style = fitMateTextStyle(14.sp, 20.sp),
+                    style = fitMateTextStyle(14.sp, 20.sp).lineHeightFix(),
                     color = TextSecondary,
                     textAlign = TextAlign.Center
                 )

@@ -25,6 +25,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateDisplayTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
 
 // 입력 화면 공통 틀: 상단 바 + 큰 제목/설명 + 스크롤 콘텐츠 + 하단 버튼 (회원가입 단계 / 루틴 조건 변경)
@@ -58,7 +59,7 @@ fun FitMateFormScaffold(
                 Spacer(modifier = Modifier.height(Spacing2))
                 Text(
                     text = subtitle,
-                    style = fitMateTextStyle(14.sp, 20.sp),
+                    style = fitMateTextStyle(14.sp, 20.sp).withFullLineHeight(),
                     color = TextSecondary
                 )
             }
@@ -84,7 +85,7 @@ fun FormTitle(
 ) {
     Text(
         text = text,
-        style = fitMateDisplayTextStyle(28.sp, 36.sp, letterSpacing = (-0.3).sp),
+        style = fitMateDisplayTextStyle(28.sp, 36.sp, letterSpacing = (-0.3).sp).withFullLineHeight(),
         color = TextPrimary,
         modifier = modifier
     )
@@ -98,7 +99,7 @@ fun FormFieldLabel(
 ) {
     Text(
         text = text,
-        style = fitMateTextStyle(14.sp, 20.sp, FontWeight.Bold),
+        style = fitMateTextStyle(14.sp, 20.sp, FontWeight.Bold).withFullLineHeight(),
         color = TextPrimary,
         modifier = modifier
     )

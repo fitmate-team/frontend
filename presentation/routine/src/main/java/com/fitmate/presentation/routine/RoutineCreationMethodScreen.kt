@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +42,6 @@ import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.Blue700
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.ShapeLarge
-import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.Spacing5
@@ -52,8 +50,11 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val MethodIconShape = RoundedCornerShape(8.dp)
+// Figma 카드 테두리 1.332
+private val MethodCardBorderWidth = 1.332.dp
 private val RecommendBadgeShape = RoundedCornerShape(topEnd = 12.dp, bottomStart = 12.dp)
 
 // 3.3 루틴 만들기 - 방식 선택
@@ -101,7 +102,7 @@ fun RoutineCreationMethodScreen(
                 onClick = onAiTogether
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_auto_awesome),
                     contentDescription = null,
                     tint = White,
                     modifier = Modifier
@@ -130,7 +131,7 @@ private fun RoutineMethodCard(
             .height(110.dp)
             .clip(ShapeLarge)
             .background(White)
-            .border(1.dp, borderColor, ShapeLarge)
+            .border(MethodCardBorderWidth, borderColor, ShapeLarge)
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -148,13 +149,13 @@ private fun RoutineMethodCard(
             )
             Spacer(modifier = Modifier.width(Spacing4))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold), color = titleColor)
-                Spacer(modifier = Modifier.height(Spacing1))
-                Text(text = description, style = fitMateTextStyle(13.sp, 19.sp), color = TextSecondary)
+                // Figma: 제목(줄 높이 24)과 설명(19 x 2줄)이 간격 없이 붙어 있다
+                Text(text = title, style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(), color = titleColor)
+                Text(text = description, style = fitMateTextStyle(13.sp, 19.sp).withFullLineHeight(), color = TextSecondary)
             }
             Spacer(modifier = Modifier.width(Spacing4))
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_chevron_right_regular),
                 contentDescription = null,
                 tint = Blue700,
                 modifier = Modifier.size(20.dp)
@@ -170,7 +171,7 @@ private fun RoutineMethodCard(
             ) {
                 Text(
                     text = "FitMate 추천",
-                    style = fitMateTextStyle(10.sp, 15.sp, FontWeight.Medium, FontFamily.Default),
+                    style = fitMateTextStyle(10.sp, 15.sp, FontWeight.Medium, FontFamily.Default).withFullLineHeight(),
                     color = White
                 )
             }

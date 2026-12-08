@@ -40,6 +40,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 연한 파란 아이콘 + 안내 문구 카드 (운동이 없을 때). action이 있으면 아래에 버튼을 붙인다
 @Composable
@@ -50,6 +51,9 @@ fun EmptyStateCard(
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp,
     containerColor: Color = White,
+    // Figma 카드마다 다르다: 제목-설명 사이 간격, 글자 묶음 아래 여백 (가운데 정렬할 때 위치가 바뀐다)
+    titleSpacing: Dp = 0.dp,
+    textBottomSpacing: Dp = 0.dp,
     action: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -68,16 +72,16 @@ fun EmptyStateCard(
             Column {
                 Text(
                     text = title,
-                    style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold),
+                    style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(),
                     color = TextPrimary
                 )
-                // 제목과 설명 사이 4dp
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(titleSpacing))
                 Text(
                     text = description,
-                    style = fitMateTextStyle(12.sp, 18.sp),
+                    style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                     color = TextSecondary
                 )
+                Spacer(modifier = Modifier.height(textBottomSpacing))
             }
         }
         if (action != null) {
@@ -120,12 +124,14 @@ private fun EmptyStateCardPreview() {
             EmptyStateCard(
                 icon = Icons.Rounded.FitnessCenter,
                 title = "오늘은 운동하는 날이 아니에요.",
-                description = "다음에 다시 만나요!"
+                description = "다음에 다시 만나요!",
+                textBottomSpacing = 4.dp
             )
             EmptyStateCard(
                 icon = Icons.Rounded.FitnessCenter,
                 title = "오늘의 운동이 없어요.",
                 description = "이번 주 운동을 추가하면,\n오늘의 운동이 여기에 표시돼요.",
+                titleSpacing = 4.dp,
                 action = { FitMatePrimaryButton(text = "운동 추가하기", onClick = {}, height = 50.dp) }
             )
         }

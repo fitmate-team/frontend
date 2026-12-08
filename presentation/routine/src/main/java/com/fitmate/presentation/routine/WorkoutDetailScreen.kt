@@ -1,9 +1,8 @@
 package com.fitmate.presentation.routine
 
 import androidx.compose.foundation.background
-import com.fitmate.presentation.designsystem.component.WorkoutTopBar
+import com.fitmate.presentation.designsystem.component.FitMateTitleTopBar
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +46,8 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
+import androidx.compose.foundation.layout.Box
 
 // 운동 목록 한 줄. detail은 "40kg / 8회 × 4세트" / "15분" 같은 처방 문구
 data class PlannedExercise(
@@ -83,14 +84,13 @@ private val SampleDayDetail = RoutineDayDetailUi(
     )
 )
 
-// 3.2 오늘의 운동. 오늘이면 운동 장소 / 중량 설정 필요 배지 / 시작하기 버튼을 보여준다
+// 3.2 오늘의 운동. 오늘이면 운동 장소(표시만) / 중량 설정 필요 배지 / 시작하기 버튼을 보여준다
 @Composable
 fun WorkoutDetailScreen(
     detail: RoutineDayDetailUi = SampleDayDetail,
     isToday: Boolean = true,
     placeLabel: String = "Fit Gym",
     onBack: () -> Unit = {},
-    onChangePlace: () -> Unit = {},
     onStartWorkout: () -> Unit = {}
 ) {
     RoutineDayDetail(
@@ -99,7 +99,7 @@ fun WorkoutDetailScreen(
         showWeightBadges = isToday,
         onBack = onBack,
         topBarAction = if (isToday) {
-            { PlaceChip(place = placeLabel, onClick = onChangePlace) }
+            { PlaceChip(place = placeLabel) }
         } else {
             null
         },
@@ -156,7 +156,12 @@ private fun RoutineDayDetail(
             .fillMaxSize()
             .background(White)
     ) {
-        WorkoutTopBar(title = topBarTitle, onBack = onBack, action = topBarAction)
+        // Figma 3.2: 다른 화면과 같은 80dp 상단 바 (제목 x56 / y27). 장소 칩은 오른쪽 끝에서 24
+        FitMateTitleTopBar(
+            title = topBarTitle,
+            onBack = onBack,
+            action = topBarAction?.let { chip -> { Box(modifier = Modifier.padding(end = Spacing1)) { chip() } } }
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -172,19 +177,19 @@ private fun RoutineDayDetail(
                 Spacer(modifier = Modifier.width(Spacing3))
                 Text(
                     text = detail.title,
-                    style = fitMateTextStyle(20.sp, 20.sp, FontWeight.Bold),
+                    style = fitMateTextStyle(20.sp, 20.sp, FontWeight.Bold).withFullLineHeight(),
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = detail.dateLabel,
-                    style = fitMateTextStyle(12.sp, 20.sp),
+                    style = fitMateTextStyle(12.sp, 20.sp).withFullLineHeight(),
                     color = TextSecondary,
                     modifier = Modifier.align(Alignment.Top)
                 )
             }
             Spacer(modifier = Modifier.height(Spacing4))
-            WorkoutStatsRow(stats = detail.stats(), valueLabelSpacing = 8.dp)
+            WorkoutStatsRow(stats = detail.stats(), valueLabelSpacing = 8.dp, fullLineHeight = true)
             Spacer(modifier = Modifier.height(21.dp))
             Column(verticalArrangement = Arrangement.spacedBy(Spacing2)) {
                 detail.exercises.forEachIndexed { index, exercise ->
@@ -219,14 +224,14 @@ private fun RoutineDayDetailUi.stats(): List<WorkoutStat> = listOfNotNull(
 
 // 상단 바 오른쪽 운동 장소 표시 (누르면 장소 변경)
 @Composable
-private fun PlaceChip(place: String, onClick: () -> Unit) {
+// 오늘 운동 장소 표시. 누를 수 없다 (장소 변경은 운동 탭에서 한다)
+private fun PlaceChip(place: String) {
     Row(
         modifier = Modifier
             .height(32.dp)
             .clip(ShapeFull)
             .background(White)
             .border(1.dp, BorderDefault, ShapeFull)
-            .clickable(onClick = onClick)
             .padding(horizontal = Spacing3),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -237,7 +242,7 @@ private fun PlaceChip(place: String, onClick: () -> Unit) {
             modifier = Modifier.size(15.dp)
         )
         Spacer(modifier = Modifier.width(Spacing1))
-        Text(text = place, style = fitMateTextStyle(12.sp, 18.sp), color = TextSecondary)
+        Text(text = place, style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(), color = TextSecondary)
     }
 }
 

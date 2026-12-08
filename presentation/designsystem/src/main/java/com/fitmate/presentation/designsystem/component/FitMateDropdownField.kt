@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,10 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitmate.presentation.designsystem.R
 import com.fitmate.presentation.designsystem.theme.BorderDefault
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.IconSizeDefault
@@ -32,6 +32,7 @@ import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val DropdownRowHeight = 52.dp
 
@@ -59,14 +60,15 @@ fun FitMateDropdownField(
         ) {
             Text(
                 text = selected,
-                style = fitMateTextStyle(14.sp, 20.sp, FontWeight.Bold),
+                style = fitMateTextStyle(14.sp, 20.sp, FontWeight.Bold).withFullLineHeight(),
                 color = TextPrimary,
                 modifier = Modifier.weight(1f)
             )
+            // Figma의 M3 keyboard_arrow 아이콘 (#1D1B20). 펼쳐도 방향은 그대로다
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                painter = painterResource(R.drawable.ic_record_dropdown_arrow),
                 contentDescription = if (expanded) "접기" else "펼치기",
-                tint = Color(0xFF1D1B20),
+                tint = Color.Unspecified,
                 modifier = Modifier.size(IconSizeDefault)
             )
         }
@@ -87,7 +89,7 @@ fun FitMateDropdownField(
                         .padding(horizontal = Spacing4),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    Text(text = option, style = fitMateTextStyle(14.sp, 20.sp), color = TextPrimary)
+                    Text(text = option, style = fitMateTextStyle(14.sp, 20.sp).withFullLineHeight(), color = TextPrimary)
                 }
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
@@ -59,6 +60,15 @@ fun fitMateTextStyle(
     lineHeight = lineHeight,
     letterSpacing = letterSpacing
 )
+
+// 줄 높이를 위아래로 깎지 않고 그대로 쓴다. Compose는 기본으로 첫 줄 위 / 마지막 줄 아래 여백을 깎아서
+// Figma보다 글씨 사이가 좁아진다. Figma처럼 줄 사이 간격 없이 줄 높이만으로 세로 여백을 맞출 때 쓴다
+private val FullLineHeightStyle = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None
+)
+
+fun TextStyle.withFullLineHeight(): TextStyle = copy(lineHeightStyle = FullLineHeightStyle)
 
 // Wavve PADO 텍스트 (화면 타이틀, 버튼 라벨)
 fun fitMateDisplayTextStyle(

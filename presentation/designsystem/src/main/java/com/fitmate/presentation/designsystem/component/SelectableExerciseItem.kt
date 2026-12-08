@@ -33,13 +33,13 @@ import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Gray300
 import com.fitmate.presentation.designsystem.theme.ShapeLarge
 import com.fitmate.presentation.designsystem.theme.ShapeMedium
-import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.Spacing6
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 운동 선택 항목. 미선택 시 + 아이콘, 선택 시 체크 아이콘
 @Composable
@@ -77,15 +77,16 @@ fun SelectableExerciseItem(
             )
         }
         Spacer(modifier = Modifier.width(Spacing6))
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing1)) {
+        // Figma: 운동 이름(24)과 설명(18)이 간격 없이 붙은 42 높이 묶음
+        Column {
             Text(
                 text = title,
-                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold),
+                style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(),
                 color = TextPrimary
             )
             Text(
                 text = description,
-                style = fitMateTextStyle(12.sp, 18.sp),
+                style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                 color = TextSecondary
             )
         }

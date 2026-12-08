@@ -1,5 +1,6 @@
 package com.fitmate.presentation.designsystem.component
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 enum class InfoBannerType(
     internal val containerColor: Color,
@@ -57,7 +59,9 @@ fun InfoBanner(
     text: String,
     modifier: Modifier = Modifier,
     type: InfoBannerType = InfoBannerType.Brand,
-    title: String? = null
+    title: String? = null,
+    // 기본은 Material Icons의 info. 3.6 추천 이유는 Figma와 같은 Material Symbols(굵게)를 넘긴다
+    icon: ImageVector = Icons.Rounded.Info
 ) {
     val iconSize = 18.dp
     Row(
@@ -66,10 +70,11 @@ fun InfoBanner(
             .clip(ShapeMedium)
             .background(type.containerColor)
             .border(1.dp, BorderDefault, ShapeMedium)
-            .padding(start = type.iconInset, end = 10.8.dp, bottom = 15.2.dp)
+            // 줄 높이를 깎지 않은 글자(20) 기준 Figma 여백: 위 10.8 / 아래 15.2 (제목이 있으면 13.2)
+            .padding(start = type.iconInset, end = 10.8.dp, bottom = if (title != null) 13.2.dp else 15.2.dp)
     ) {
         Icon(
-            imageVector = Icons.Rounded.Info,
+            imageVector = icon,
             contentDescription = null,
             tint = type.iconColor,
             modifier = Modifier
@@ -79,11 +84,11 @@ fun InfoBanner(
         Spacer(modifier = Modifier.width(40.8.dp - type.iconInset - iconSize))
         Column(modifier = Modifier.padding(top = 10.8.dp)) {
             if (title != null) {
-                Text(text = title, style = fitMateTextStyle(13.sp, 20.sp, FontWeight.Bold), color = type.textColor)
+                Text(text = title, style = fitMateTextStyle(13.sp, 20.sp, FontWeight.Bold).withFullLineHeight(), color = type.textColor)
                 Spacer(modifier = Modifier.height(Spacing1))
-                Text(text = text, style = fitMateTextStyle(11.sp, 20.sp), color = Gray700)
+                Text(text = text, style = fitMateTextStyle(11.sp, 20.sp).withFullLineHeight(), color = Gray700)
             } else {
-                Text(text = text, style = fitMateTextStyle(13.sp, 20.sp), color = type.textColor)
+                Text(text = text, style = fitMateTextStyle(13.sp, 20.sp).withFullLineHeight(), color = type.textColor)
             }
         }
     }
