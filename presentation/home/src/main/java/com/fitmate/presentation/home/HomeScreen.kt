@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
+import com.fitmate.presentation.designsystem.component.OneLineExerciseSummary
 import com.fitmate.presentation.designsystem.component.EmptyStateCard
 import com.fitmate.presentation.designsystem.component.FitMateLogoTopBar
 import com.fitmate.presentation.designsystem.component.FitMateOutlinedButton
@@ -64,6 +65,7 @@ import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateDisplayTextStyle
 import com.fitmate.presentation.designsystem.theme.fitMateShadow
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 이번 주 운동 진행도. 루틴이 없으면 HomeUiState.weekly가 null
 data class WeeklyProgress(
@@ -76,7 +78,7 @@ sealed interface TodayWorkout {
     data class Planned(
         val title: String,
         val dateLabel: String,
-        val exerciseSummary: String,
+        val exerciseNames: List<String>,
         val durationMinutes: Int,
         val exerciseCount: Int,
         val restSeconds: Int,
@@ -108,7 +110,7 @@ val SampleHomeUiState = HomeUiState(
     today = TodayWorkout.Planned(
         title = "상체",
         dateLabel = "9월 3일 (수)",
-        exerciseSummary = "벤치프레스, 숄더프레스, 체스트프레스 외 2종",
+        exerciseNames = listOf("벤치프레스", "숄더프레스", "체스트프레스", "랫풀다운", "레터럴레이즈"),
         durationMinutes = 55,
         exerciseCount = 5,
         restSeconds = 60,
@@ -120,7 +122,7 @@ val SampleHomeUiState = HomeUiState(
 private val WorkoutCardShape = RoundedCornerShape(20.dp)
 private val WatchCardShape = RoundedCornerShape(18.dp)
 private val WatchCardShadow = FitMateShadow(offsetY = 3.dp, blur = 12.dp, alpha = 0.07f, color = Color(0xFF294766))
-private val SectionLabelStyle = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold)
+private val SectionLabelStyle = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold).withFullLineHeight()
 
 // 2.1 홈
 @Composable
@@ -131,7 +133,6 @@ fun HomeScreen(
     onAddWorkout: () -> Unit = {},
     onStartOnWatch: () -> Unit = {}
 ) {
-    val hasPlannedWorkout = state.today is TodayWorkout.Planned
 
     Column(
         modifier = Modifier
@@ -148,13 +149,13 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(Spacing6))
             Text(
                 text = "오늘의 운동을 시작해볼까요?",
-                style = fitMateDisplayTextStyle(28.sp, 36.sp, letterSpacing = (-0.3).sp),
+                style = fitMateDisplayTextStyle(28.sp, 36.sp, letterSpacing = (-0.3).sp).withFullLineHeight(),
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(Spacing2))
             Text(
                 text = "오늘도 한 걸음 이어가세요.",
-                style = fitMateTextStyle(14.sp, 20.sp),
+                style = fitMateTextStyle(14.sp, 20.sp).withFullLineHeight(),
                 color = TextSecondary
             )
 
@@ -176,10 +177,12 @@ fun HomeScreen(
                 )
             }
 
-            // 운동 카드가 있을 때와 빈 상태일 때 섹션 간격이 다르다
-            Spacer(modifier = Modifier.height(if (hasPlannedWorkout) Spacing5 else 34.dp))
+            // 진행 카드가 있으면 (운동 있음 / 완료 / 쉬는 날) 20 + 16, 루틴 없음 빈 카드 아래는 34 + 14 (Figma)
+            // 쉬는 날 Figma 프레임은 46이지만 다른 상태와 맞춰 20으로 통일했다
+            val hasWeeklyProgress = state.weekly != null
+            Spacer(modifier = Modifier.height(if (hasWeeklyProgress) Spacing5 else 34.dp))
             Text(text = "오늘의 운동", style = SectionLabelStyle, color = TextPrimary)
-            Spacer(modifier = Modifier.height(if (hasPlannedWorkout) Spacing4 else 14.dp))
+            Spacer(modifier = Modifier.height(if (hasWeeklyProgress) Spacing4 else 14.dp))
             if (!state.isLoading) {
                 when (val today = state.today) {
                     is TodayWorkout.Planned -> {
@@ -197,13 +200,15 @@ fun HomeScreen(
                     TodayWorkout.RestDay -> EmptyStateCard(
                         icon = Icons.Rounded.FitnessCenter,
                         title = "오늘은 운동하는 날이 아니에요.",
-                        description = "다음에 다시 만나요!"
+                        description = "다음에 다시 만나요!",
+                        textBottomSpacing = 4.dp
                     )
 
                     TodayWorkout.None -> EmptyStateCard(
                         icon = Icons.Rounded.FitnessCenter,
                         title = "오늘의 운동이 없어요.",
                         description = "이번 주 운동을 추가하면,\n오늘의 운동이 여기에 표시돼요.",
+                        titleSpacing = 4.dp,
                         action = { FitMatePrimaryButton(text = "운동 추가하기", onClick = onAddWorkout, height = 50.dp) }
                     )
                 }
@@ -245,13 +250,13 @@ private fun WeeklyProgressCard(progress: WeeklyProgress) {
         Row {
             Text(
                 text = "$goalText  / ${progress.streakDays}일 연속 운동 중",
-                style = fitMateTextStyle(12.sp, 20.sp),
+                style = fitMateTextStyle(12.sp, 20.sp).withFullLineHeight(),
                 color = TextSecondary,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = "${progress.doneCount} / ${progress.goalCount} 회",
-                style = fitMateTextStyle(12.sp, 20.sp),
+                style = fitMateTextStyle(12.sp, 20.sp).withFullLineHeight(),
                 color = TextPrimary
             )
         }
@@ -279,23 +284,25 @@ private fun TodayWorkoutCard(
             Spacer(modifier = Modifier.width(Spacing3))
             Text(
                 text = workout.title,
-                style = fitMateTextStyle(20.sp, 20.sp, FontWeight.Bold),
+                style = fitMateTextStyle(20.sp, 20.sp, FontWeight.Bold).withFullLineHeight(),
                 color = TextPrimary,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = workout.dateLabel,
-                style = fitMateTextStyle(12.sp, 20.sp),
+                style = fitMateTextStyle(12.sp, 20.sp).withFullLineHeight(),
                 color = TextSecondary,
                 modifier = Modifier.align(Alignment.Top)
             )
         }
         Spacer(modifier = Modifier.height(Spacing3))
-        Text(
-            text = workout.exerciseSummary,
-            style = fitMateTextStyle(14.sp, 20.sp),
+        OneLineExerciseSummary(
+            names = workout.exerciseNames,
+            style = fitMateTextStyle(14.sp, 20.sp).withFullLineHeight(),
             color = TextSecondary,
-            modifier = Modifier.padding(horizontal = Spacing5)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing5)
         )
         Spacer(modifier = Modifier.height(Spacing5))
         WorkoutStatsRow(
@@ -304,7 +311,8 @@ private fun TodayWorkoutCard(
                 WorkoutStat("${workout.exerciseCount}종목", "운동 종목"),
                 WorkoutStat("${workout.restSeconds}초", "평균 휴식")
             ),
-            modifier = Modifier.padding(horizontal = Spacing3)
+            modifier = Modifier.padding(horizontal = Spacing3),
+            fullLineHeight = true
         )
         Spacer(modifier = Modifier.height(22.dp))
         Box(modifier = Modifier.padding(start = Spacing5, end = Spacing5, bottom = Spacing5)) {
@@ -314,7 +322,7 @@ private fun TodayWorkoutCard(
                     onClick = onCompletedWorkoutClick,
                     height = 50.dp,
                     borderColor = Blue500,
-                    textStyle = fitMateDisplayTextStyle(16.sp, 24.sp, letterSpacing = 0.16.sp)
+                    textStyle = fitMateDisplayTextStyle(16.sp, 24.sp, letterSpacing = 0.16.sp).withFullLineHeight()
                 )
             } else {
                 FitMatePrimaryButton(text = "운동 시작", onClick = onStartWorkout, height = 50.dp)
@@ -355,13 +363,13 @@ private fun WatchConnectCard(onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Galaxy Watch 연동",
-                style = fitMateTextStyle(14.5.sp, 17.sp, FontWeight.Medium, FontFamily.Default),
+                style = fitMateTextStyle(14.5.sp, 17.sp, FontWeight.Medium, FontFamily.Default).withFullLineHeight(),
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "워치로 오늘 운동 시작하기",
-                style = fitMateTextStyle(12.sp, 14.sp, fontFamily = FontFamily.Default),
+                style = fitMateTextStyle(12.sp, 14.sp, fontFamily = FontFamily.Default).withFullLineHeight(),
                 color = TextSecondary
             )
         }

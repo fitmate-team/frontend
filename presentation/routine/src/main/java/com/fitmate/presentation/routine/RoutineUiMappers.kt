@@ -47,5 +47,3 @@ internal fun manualDayDetailOf(dayLabel: String, exercises: List<ExerciseSetting
     )
 }
 
-// 루틴 카드에 보여줄 운동 이름 (앞에서 3개)
-internal fun List<ExercisePrescription>.namesPreview(): String = take(3).joinToString(" · ") { it.name }
