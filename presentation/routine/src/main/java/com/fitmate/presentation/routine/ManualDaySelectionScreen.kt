@@ -23,9 +23,12 @@ import com.fitmate.presentation.designsystem.theme.Spacing8
 
 // 3.4 루틴 만들기 - 요일 선택. 요일을 누르면 그 요일의 운동을 고르러 가고,
 // 운동 설정을 마친 요일은 선택 상태가 되어 아래 "등록된 루틴"에 카드로 보인다
+// 이번 주에 이미 지난 요일(disabledDays)은 회색으로 비활성화되어 누를 수 없다
 @Composable
 fun ManualDaySelectionScreen(
     draft: ManualRoutineDraft = ManualRoutineDraft(),
+    disabledDays: Set<String> = emptySet(),
+    isSaving: Boolean = false,
     onBack: () -> Unit = {},
     onDayClick: (String) -> Unit = {},
     onOpenDay: (String) -> Unit = {},
@@ -36,13 +39,19 @@ fun ManualDaySelectionScreen(
         title = "운동 루틴을 만들어볼까요?",
         subtitle = "운동할 수 있는 요일을 입력하고 운동을 선택해보세요.",
         contentTopSpacing = 28.dp,
-        bottomBar = { FitMatePrimaryButton(text = "저장하기", onClick = onSave) }
+        bottomBar = {
+            FitMatePrimaryButton(
+                text = if (isSaving) "저장 중..." else "저장하기",
+                onClick = { if (!isSaving) onSave() }
+            )
+        }
     ) {
         FormLabeledField(label = "운동 가능한 요일") {
             DaySelectorRow(
                 selectedDays = draft.days.keys,
                 onToggle = onDayClick,
-                boxHeight = 44.dp
+                boxHeight = 44.dp,
+                disabledDays = disabledDays
             )
         }
         if (draft.days.isNotEmpty()) {
@@ -62,7 +71,7 @@ fun ManualDaySelectionScreen(
                             icon = icon,
                             iconSize = iconSize,
                             title = title,
-                            exercises = settings.take(3).joinToString(" · ") { it.name },
+                            exercises = settings.map { it.name },
                             footer = WeeklyPlanFooter.Rest("휴식 ${settings.firstNotNullOfOrNull { it.rest } ?: "90초"}"),
                             onClick = { onOpenDay(day) }
                         )
@@ -77,6 +86,12 @@ fun ManualDaySelectionScreen(
 @Composable
 private fun ManualDaySelectionScreenPreview() {
     FitMateTheme { ManualDaySelectionScreen() }
+}
+
+@Preview(name = "지난 요일 비활성", widthDp = 394, heightDp = 892)
+@Composable
+private fun ManualDaySelectionScreenPastDayPreview() {
+    FitMateTheme { ManualDaySelectionScreen(disabledDays = setOf("월")) }
 }
 
 @Preview(name = "데이터 입력된 상태", widthDp = 394, heightDp = 892)

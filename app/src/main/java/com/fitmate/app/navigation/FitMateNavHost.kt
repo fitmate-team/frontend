@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,6 +94,7 @@ import com.fitmate.presentation.routine.RoutineDayPreviewScreen
 import com.fitmate.presentation.routine.ManualDayDetailScreen
 import com.fitmate.presentation.routine.RoutinePlaceChangeScreen
 import com.fitmate.presentation.routine.RoutineScheduleChangeScreen
+import com.fitmate.presentation.routine.uncreatableDayLabels
 import com.fitmate.presentation.routine.RoutineCreateEventEffect
 import com.fitmate.presentation.routine.RoutineCreateUiState
 import com.fitmate.presentation.routine.RoutineCreateViewModel
@@ -144,6 +146,11 @@ import com.fitmate.domain.model.ApplyWorkoutAdjustmentExercise
 import com.fitmate.presentation.workout.today.WorkoutTodayUiState
 import com.fitmate.presentation.workout.today.TodayExercise
 import com.fitmate.presentation.designsystem.component.FitMateDialog
+import com.fitmate.presentation.designsystem.component.FitMateToastHost
+import com.fitmate.presentation.designsystem.component.FitMateToastState
+import com.fitmate.presentation.designsystem.component.LocalFitMateToast
+import com.fitmate.presentation.designsystem.component.rememberFitMateToastState
+import androidx.compose.ui.unit.dp
 import com.fitmate.presentation.workout.recommendatio.WorkoutChange
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -153,8 +160,6 @@ import java.time.format.DateTimeFormatter
 import com.fitmate.presentation.record.RecordViewModel
 import com.fitmate.presentation.workout.result.toAnalysisItems
 
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
 
 
@@ -163,8 +168,17 @@ private const val NEXT_ROUTINE_APPLIED = "next_routine_applied"
 private const val WORKOUT_PROGRESS_WITH_ID =
     "workout_progress/{workoutRecordId}/{dailyRoutineId}"
 
+// 앱 전체에서 같은 FitMate 토스트를 쓰도록 토스트 상태를 내려준다
 @Composable
 fun FitMateNavHost() {
+    val toastState = rememberFitMateToastState()
+    CompositionLocalProvider(LocalFitMateToast provides toastState) {
+        FitMateNavHostContent(toastState)
+    }
+}
+
+@Composable
+private fun FitMateNavHostContent(toastState: FitMateToastState) {
 
     // 자동 로그인: 저장된 로그인 정보를 확인한 뒤 시작 화면을 정한다 (확인하는 동안은 흰 화면)
     val sessionViewModel: SessionViewModel = hiltViewModel()
@@ -193,10 +207,9 @@ fun FitMateNavHost() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // 탭 화면과 탭 안의 상세 화면(오늘의 운동)에서 하단 탭바를 보여준다
+    // 탭 화면과 탭 안의 일부 상세 화면에서 하단 탭바를 보여준다. 루틴 탭의 오늘의 운동(요일 상세)에서는 숨긴다
     val bottomBarTabKey = when {
         bottomNavItems.any { it.key == currentRoute } -> currentRoute
-        currentRoute == Route.ROUTINE_WORKOUT_DETAIL -> Route.ROUTINE
         currentRoute == Route.ROUTINE_MANUAL_DAY_DETAIL -> Route.ROUTINE
         else -> null
     }
@@ -260,13 +273,12 @@ fun FitMateNavHost() {
 
             // 홈 / 루틴 탭은 들어올 때마다 서버에서 다시 불러온다
             composable(Route.HOME) { homeEntry ->
-                val context = LocalContext.current
                 val routineApplied by homeEntry.savedStateHandle
                     .getStateFlow(NEXT_ROUTINE_APPLIED, false).collectAsStateWithLifecycle()
                 LaunchedEffect(homeEntry, routineApplied) {
                     if (routineApplied) {
                         homeEntry.savedStateHandle[NEXT_ROUTINE_APPLIED] = false
-                        Toast.makeText(context, "다음 루틴에 반영되었습니다.", Toast.LENGTH_SHORT).show()
+                        toastState.show("다음 루틴에 반영되었습니다.")
                     }
                 }
                 val viewModel: HomeViewModel = hiltViewModel()
@@ -326,8 +338,6 @@ fun FitMateNavHost() {
                         isToday = routineDetailDayLabel == state.todayLabel,
                         placeLabel = state.placeLabel,
                         onBack = { navController.popBackStack() },
-                        // 오늘 운동 장소 변경은 오늘의 운동 장소 변경 화면에서 한다
-                        onChangePlace = { navController.navigate(Route.WORKOUT_LOCATION) },
                         onStartWorkout = { navController.navigate(Route.WORKOUT) }
                     )
                 }
@@ -2735,8 +2745,24 @@ fun FitMateNavHost() {
 
             signupGraph(navController)
         }
+
+        // 토스트: 하단 탭바가 있으면 탭바 13dp 위, 없으면 탭바가 있을 때와 같은 높이에 띄운다
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = innerPadding.calculateBottomPadding() +
+                        if (showBottomBar) ToastGapAboveBottomBar else ToastBottomOffsetWithoutBar
+                ),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            FitMateToastHost(state = toastState)
+        }
     }
 }
+
+private val ToastGapAboveBottomBar = 13.dp
+private val ToastBottomOffsetWithoutBar = 86.dp
 
 // 루틴 만들기 화면 (방식 선택 ~ 저장). 그래프 범위의 RoutineCreateViewModel 하나에 조건 / 추천 결과 / 초안을 모은다
 private fun NavGraphBuilder.routineCreateGraph(navController: NavHostController) {
@@ -2862,8 +2888,12 @@ private fun NavGraphBuilder.routineCreateGraph(navController: NavHostController)
             Route.ROUTINE_MANUAL_DAY_SELECT
         ) { viewModel, state ->
             LaunchedEffect(viewModel) { viewModel.ensureLoaded() }
+            // 날짜가 바뀌면 지난 요일도 다시 계산한다
+            val today = rememberToday()
             ManualDaySelectionScreen(
                 draft = state.draft,
+                disabledDays = state.uncreatableDayLabels(today),
+                isSaving = state.isSavingManualRoutine,
                 onBack = { navController.popBackStack() },
                 onDayClick = { day ->
                     viewModel.startEditingDay(day)
@@ -2873,9 +2903,8 @@ private fun NavGraphBuilder.routineCreateGraph(navController: NavHostController)
                     viewModel.openDay(day)
                     navController.navigate(Route.ROUTINE_MANUAL_DAY_DETAIL)
                 },
-                onSave = {
-                    if (viewModel.canSaveManualRoutine()) navController.navigate(Route.ROUTINE_MANUAL_SAVING)
-                }
+                // AI에게 맡기기의 분석 화면을 거치지 않고 이 화면에서 저장한다. 저장되면 나의 루틴으로 돌아간다
+                onSave = viewModel::saveManualRoutine
             )
         }
 
@@ -2938,16 +2967,6 @@ private fun NavGraphBuilder.routineCreateGraph(navController: NavHostController)
                 exercises = state.draft.days[state.editingDay].orEmpty(),
                 onBack = { navController.popBackStack() }
             )
-        }
-
-        // 요일별 AI 요약 후 저장하는 동안 보여준다
-        routineCreateComposable(
-            navController,
-            Route.ROUTINE_MANUAL_SAVING,
-            onLoadingFailed = { navController.popBackStack() }
-        ) { viewModel, _ ->
-            LaunchedEffect(viewModel) { viewModel.saveManualRoutine() }
-            RoutineAiLoadingScreen()
         }
     }
 }

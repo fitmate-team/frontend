@@ -1,21 +1,20 @@
 package com.fitmate.presentation.routine
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalContext
+import com.fitmate.presentation.designsystem.component.LocalFitMateToast
 
-// ViewModel의 일회성 이벤트(안내 문구 / 화면 이동)를 처리한다. 안내 문구는 토스트로 보여준다
+// ViewModel의 일회성 이벤트(안내 문구 / 화면 이동)를 처리한다. 안내 문구는 FitMate 토스트로 보여준다
 
 @Composable
 fun RoutineEventEffect(viewModel: RoutineViewModel) {
-    val context = LocalContext.current
+    val toast = LocalFitMateToast.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is RoutineEvent.Message -> Toast.makeText(context, event.text, Toast.LENGTH_SHORT).show()
+                is RoutineEvent.Message -> toast.show(event.text)
             }
         }
     }
@@ -30,7 +29,7 @@ fun RoutineCreateEventEffect(
     onSaved: () -> Unit = {},
     onLoadingFailed: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val toast = LocalFitMateToast.current
     val currentOnRecommendationReady by rememberUpdatedState(onRecommendationReady)
     val currentOnAiExercisesReady by rememberUpdatedState(onAiExercisesReady)
     val currentOnSaved by rememberUpdatedState(onSaved)
@@ -38,9 +37,9 @@ fun RoutineCreateEventEffect(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is RoutineCreateEvent.Message -> Toast.makeText(context, event.text, Toast.LENGTH_SHORT).show()
+                is RoutineCreateEvent.Message -> toast.show(event.text)
                 is RoutineCreateEvent.LoadingFailed -> {
-                    Toast.makeText(context, event.text, Toast.LENGTH_SHORT).show()
+                    toast.show(event.text)
                     currentOnLoadingFailed()
                 }
                 RoutineCreateEvent.RecommendationReady -> currentOnRecommendationReady()

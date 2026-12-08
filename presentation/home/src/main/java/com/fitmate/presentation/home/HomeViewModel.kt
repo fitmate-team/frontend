@@ -1,10 +1,8 @@
 package com.fitmate.presentation.home
 
-import android.widget.Toast
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fitmate.domain.model.HomeSummary
@@ -14,6 +12,7 @@ import com.fitmate.domain.repository.RoutineRepository
 import com.fitmate.domain.repository.WatchRepository
 import com.fitmate.domain.repository.MemberRepository
 import com.fitmate.domain.repository.IntegrationSettingsRepository
+import com.fitmate.presentation.designsystem.component.LocalFitMateToast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -164,16 +163,10 @@ class HomeViewModel @Inject constructor(
 @Composable
 fun HomeMessageEffect(viewModel: HomeViewModel) {
 
-    val context = LocalContext.current
+    val toast = LocalFitMateToast.current
 
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect {
-            Toast.makeText(
-                context,
-                it,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        viewModel.messages.collect { toast.show(it) }
     }
 }
 
@@ -202,11 +195,8 @@ private fun HomeTodayWorkout.toPlanned() =
         title = title,
         dateLabel = "${date.monthValue}월 ${date.dayOfMonth}일 (${WeekDayLabels[date.dayOfWeek.ordinal]})",
 
-        exerciseSummary = if (exerciseNames.size <= 3) {
-            exerciseNames.joinToString(", ")
-        } else {
-            "${exerciseNames.take(3).joinToString(", ")} 외 ${exerciseNames.size - 3}종"
-        },
+        // 한 줄에 들어가는 만큼만 보여주고 나머지는 "외 n종"으로 줄인다 (화면에서 너비를 재서 정한다)
+        exerciseNames = exerciseNames,
 
         durationMinutes = estimatedMinutes,
         exerciseCount = exerciseNames.size,
