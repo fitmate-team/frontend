@@ -33,7 +33,9 @@ fun DaySelectorRow(
     selectedDays: Set<String>,
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
-    boxHeight: Dp = MinTouchTarget
+    boxHeight: Dp = MinTouchTarget,
+    // 고를 수 없는 요일 (이번 주에 이미 지난 요일 등). 회색으로 보이고 누를 수 없다
+    disabledDays: Set<String> = emptySet()
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -45,6 +47,7 @@ fun DaySelectorRow(
                 selected = day in selectedDays,
                 onClick = { onToggle(day) },
                 height = boxHeight,
+                enabled = day !in disabledDays,
                 modifier = Modifier.weight(1f)
             )
         }

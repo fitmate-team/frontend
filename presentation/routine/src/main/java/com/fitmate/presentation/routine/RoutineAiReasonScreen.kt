@@ -11,19 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.WatchLater
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +41,7 @@ import com.fitmate.presentation.designsystem.component.FitMateFormScaffold
 import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
 import com.fitmate.presentation.designsystem.component.FitMateTitleTopBar
 import com.fitmate.presentation.designsystem.component.InfoBanner
+import com.fitmate.presentation.designsystem.component.RecommendReasonCard
 import com.fitmate.presentation.designsystem.theme.Blue100
 import com.fitmate.presentation.designsystem.theme.Blue200
 import com.fitmate.presentation.designsystem.theme.Blue500
@@ -66,6 +59,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private data class ReferenceInfo(val label: String, val value: String, val icon: @Composable () -> ImageVector)
 
@@ -84,12 +78,12 @@ data class RoutineReferenceInfo(
 )
 
 private fun RoutineReferenceInfo.toCards() = listOf(
-    ReferenceInfo("운동 목표", goal) { Icons.AutoMirrored.Rounded.TrendingUp },
+    ReferenceInfo("운동 목표", goal) { ImageVector.vectorResource(R.drawable.ic_symbol_trending_up) },
     ReferenceInfo("운동 경험", experience) { ImageVector.vectorResource(R.drawable.ic_weightlifting) },
-    ReferenceInfo("운동 가능 횟수", frequency) { Icons.Rounded.CalendarMonth },
-    ReferenceInfo("운동 가능 시간", duration) { Icons.Rounded.WatchLater },
-    ReferenceInfo("운동 환경", environment) { Icons.Rounded.Home },
-    ReferenceInfo("신체 정보", body) { Icons.Rounded.FitnessCenter }
+    ReferenceInfo("운동 가능 횟수", frequency) { ImageVector.vectorResource(R.drawable.ic_symbol_calendar_month) },
+    ReferenceInfo("운동 가능 시간", duration) { ImageVector.vectorResource(R.drawable.ic_symbol_schedule_filled) },
+    ReferenceInfo("운동 환경", environment) { ImageVector.vectorResource(R.drawable.ic_symbol_home) },
+    ReferenceInfo("신체 정보", body) { ImageVector.vectorResource(R.drawable.ic_symbol_fitness_center) }
 )
 
 // 미리보기용 예시 데이터
@@ -154,7 +148,15 @@ fun RoutineAiReasonScreen(
             referenceInfo.toCards().chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { info ->
-                        ReferenceInfoCard(info = info, modifier = Modifier.weight(1f))
+                        RecommendReasonCard(
+                            icon = info.icon(),
+                            title = info.label,
+                            content = info.value,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(66.dp),
+                            borderWidth = DividerWidth
+                        )
                     }
                 }
             }
@@ -191,7 +193,8 @@ fun RoutineAiReasonScreen(
         Spacer(modifier = Modifier.height(32.dp))
         InfoBanner(
             title = "앞으로 추천은 더 달라질 수 있어요.",
-            text = "실제 운동 기록과 체감 난이도가 쌓이면 중량, 반복 수,\n세트 수와 운동 구성을 조정해요."
+            text = "실제 운동 기록과 체감 난이도가 쌓이면 중량, 반복 수,\n세트 수와 운동 구성을 조정해요.",
+            icon = ImageVector.vectorResource(R.drawable.ic_symbol_info)
         )
     }
 }
@@ -214,44 +217,24 @@ private fun RobotSpeech(text: String) {
         Spacer(modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier
+                // Figma: 말풍선 오른쪽 끝이 화면에서 16dp라 본문 여백(24dp)보다 8dp 더 나간다
+                .offset(x = 8.dp)
                 .width(264.dp)
                 .height(64.dp)
                 .clip(ShapeLarge)
                 .background(Blue100)
-                .border(1.dp, Blue500, ShapeLarge)
+                .border(1.2.dp, Blue500, ShapeLarge)
                 .padding(horizontal = Spacing5),
             contentAlignment = Alignment.CenterStart
         ) {
-            Text(text = text, style = fitMateTextStyle(12.sp, 20.sp), color = TextPrimary)
+            Text(text = text, style = fitMateTextStyle(12.sp, 20.sp).withFullLineHeight(), color = TextPrimary)
         }
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text = text, style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold), color = TextPrimary)
-}
-
-@Composable
-private fun ReferenceInfoCard(info: ReferenceInfo, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .height(66.dp)
-            .clip(InfoCardShape)
-            .background(White)
-            .border(DividerWidth, BorderDefault, InfoCardShape)
-            .padding(horizontal = 14.dp, vertical = Spacing3)
-    ) {
-        Row(
-            modifier = Modifier.padding(bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(imageVector = info.icon(), contentDescription = null, tint = Blue500, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = info.label, style = fitMateTextStyle(11.sp, 16.5.sp, FontWeight.Bold), color = Gray700)
-        }
-        Text(text = info.value, style = fitMateTextStyle(13.sp, 18.sp), color = TextPrimary)
-    }
+    Text(text = text, style = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold).withFullLineHeight(), color = TextPrimary)
 }
 
 // 루틴 구성 이유 (항목명 + 설명)
@@ -260,16 +243,15 @@ private fun CompositionReasonCard(reason: CompositionReason) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 107.dp)
             .clip(InfoCardShape)
             .background(White)
             .border(DividerWidth, BorderDefault, InfoCardShape)
             .padding(start = 15.3.dp, top = 13.3.dp, end = 15.3.dp, bottom = 15.dp)
     ) {
-        Text(text = reason.title, style = fitMateTextStyle(13.sp, 16.5.sp, FontWeight.Bold), color = Gray700)
-        Spacer(modifier = Modifier.height(8.dp))
-        // 디자인은 GamtanRoad Thin. 기본 폰트로 대체하는 동안은 Light로 가독성을 맞춘다
-        Text(text = reason.detail, style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Light), color = TextPrimary)
+        Text(text = reason.title, style = fitMateTextStyle(13.sp, 16.5.sp, FontWeight.Bold).withFullLineHeight(), color = Gray700)
+        // Figma: 제목 위치 13.3dp, 설명 위치 36.3dp
+        Spacer(modifier = Modifier.height(6.5.dp))
+        Text(text = reason.detail, style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Thin).withFullLineHeight(), color = TextPrimary)
     }
 }
 
@@ -306,7 +288,7 @@ private fun DayReasonItem(
             ) {
                 Text(
                     text = reason.dayLabel,
-                    style = fitMateTextStyle(12.sp, 18.sp, if (expanded) FontWeight.Bold else FontWeight.Normal),
+                    style = fitMateTextStyle(12.sp, 18.sp, if (expanded) FontWeight.Bold else FontWeight.Normal).withFullLineHeight(),
                     color = if (expanded) White else TextSecondary
                 )
             }
@@ -314,15 +296,14 @@ private fun DayReasonItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = reason.title,
-                    style = fitMateTextStyle(14.sp, 21.sp, if (expanded) FontWeight.Bold else FontWeight.Normal),
+                    style = fitMateTextStyle(14.sp, 21.sp, if (expanded) FontWeight.Bold else FontWeight.Normal).withFullLineHeight(),
                     color = if (expanded) Blue700 else TextPrimary
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = reason.focus, style = fitMateTextStyle(12.sp, 18.sp), color = TextSecondary)
+                Text(text = reason.focus, style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(), color = TextSecondary)
             }
             Spacer(modifier = Modifier.width(Spacing3))
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_keyboard_arrow_down),
                 contentDescription = if (expanded) "접기" else "펼치기",
                 tint = TextSecondary,
                 modifier = Modifier
@@ -334,7 +315,7 @@ private fun DayReasonItem(
             Box(modifier = Modifier.padding(start = 64.dp, end = Spacing4, bottom = Spacing4)) {
                 Text(
                     text = reason.detail,
-                    style = fitMateTextStyle(12.sp, 20.sp),
+                    style = fitMateTextStyle(12.sp, 20.sp).withFullLineHeight(),
                     color = TextSecondary,
                     modifier = Modifier
                         .drawBehind {

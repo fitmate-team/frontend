@@ -30,6 +30,7 @@ import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 data class IntensityField(
     val label: String,
@@ -47,7 +48,8 @@ fun WorkoutIntensityInput(
     fields: List<IntensityField>,
     modifier: Modifier = Modifier
 ) {
-    val valueStyle = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold).copy(textAlign = TextAlign.Center)
+    // 라벨(20) + 6 + 숫자(20) = 46. 줄 높이를 깎지 않아야 Figma와 같은 간격이 된다
+    val valueStyle = fitMateTextStyle(16.sp, 20.sp, FontWeight.Bold).withFullLineHeight().copy(textAlign = TextAlign.Center)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -69,7 +71,7 @@ fun WorkoutIntensityInput(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(text = field.label, style = fitMateTextStyle(14.sp, 20.sp), color = TextSecondary)
+                Text(text = field.label, style = fitMateTextStyle(14.sp, 20.sp).withFullLineHeight(), color = TextSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
                 BasicTextField(
                     value = field.value,

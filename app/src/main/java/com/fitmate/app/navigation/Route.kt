@@ -47,7 +47,6 @@ object Route {
     const val ROUTINE_MANUAL_DAY_SELECT = "routine/manual-day-select"
     const val ROUTINE_MANUAL_EXERCISE_SELECT = "routine/manual-exercise-select"
     const val ROUTINE_EXERCISE_CONFIG = "routine/exercise-config"
-    const val ROUTINE_MANUAL_SAVING = "routine/manual-saving"
     const val ROUTINE_WORKOUT_DETAIL = "routine/workout-detail"
 
     // Workout

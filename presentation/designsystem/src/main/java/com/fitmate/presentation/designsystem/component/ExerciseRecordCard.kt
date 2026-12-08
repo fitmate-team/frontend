@@ -42,6 +42,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val RecordFieldShape = RoundedCornerShape(10.dp)
 private const val RECORD_FIELD_SLOTS = 3
@@ -82,7 +83,7 @@ fun ExerciseRecordCard(
             Spacer(modifier = Modifier.width(Spacing3))
             Text(
                 text = title,
-                style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold),
+                style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold).withFullLineHeight(),
                 color = TextPrimary,
                 modifier = Modifier.weight(1f)
             )
@@ -112,7 +113,7 @@ fun RecordValueField(
     unit: String,
     modifier: Modifier = Modifier
 ) {
-    val valueStyle = fitMateTextStyle(14.sp, 20.sp, FontWeight.Bold)
+    val valueStyle = fitMateTextStyle(14.sp, 20.sp, FontWeight.Bold).withFullLineHeight()
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -139,7 +140,7 @@ fun RecordValueField(
                     innerTextField()
                 }
                 Spacer(modifier = Modifier.width(Spacing1))
-                Text(text = unit, style = fitMateTextStyle(13.sp, 19.5.sp), color = TextSecondary)
+                Text(text = unit, style = fitMateTextStyle(13.sp, 19.5.sp).withFullLineHeight(), color = TextSecondary)
             }
         }
     )

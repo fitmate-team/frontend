@@ -1,7 +1,6 @@
 package com.fitmate.presentation.routine
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,38 +19,28 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.fitmate.domain.model.BaselineRecordType
 import com.fitmate.domain.model.MuscleGroup
 import com.fitmate.domain.model.PrescriptionRecommendation
 import com.fitmate.presentation.designsystem.component.ExerciseChip
 import com.fitmate.presentation.designsystem.component.FitMatePrimaryButton
 import com.fitmate.presentation.designsystem.component.FitMateTitleTopBar
+import com.fitmate.presentation.designsystem.component.WorkoutAiRecommendationCard
 import com.fitmate.presentation.designsystem.component.FormFieldLabel
 import com.fitmate.presentation.designsystem.component.IntensityField
 import com.fitmate.presentation.designsystem.component.RestTimeButton
 import com.fitmate.presentation.designsystem.component.WorkoutIntensityInput
-import com.fitmate.presentation.designsystem.theme.Blue100
-import com.fitmate.presentation.designsystem.theme.Blue200
-import com.fitmate.presentation.designsystem.theme.Blue700
-import com.fitmate.presentation.designsystem.theme.Blue900
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
 import com.fitmate.presentation.designsystem.theme.Spacing1
 import com.fitmate.presentation.designsystem.theme.Spacing2
 import com.fitmate.presentation.designsystem.theme.Spacing3
-import com.fitmate.presentation.designsystem.theme.Spacing4
 import com.fitmate.presentation.designsystem.theme.Spacing5
 import com.fitmate.presentation.designsystem.theme.Spacing6
-import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
-import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
 
-private val AiRecommendShape = RoundedCornerShape(14.dp)
 
 // 미리보기용 예시 데이터
 private val SampleSettings = listOf(
@@ -168,20 +156,8 @@ private fun AiRecommendBox(exerciseName: String, recommendation: PrescriptionRec
         recommendation.durationSeconds?.let { "${it / 60}분" },
         recommendation.restSeconds?.takeIf { it > 0 }?.let { "휴식 ${restLabel(it)}" }
     ).joinToString(" · ")
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AiRecommendShape)
-            .background(Blue100)
-            .border(1.dp, Blue200, AiRecommendShape)
-            .padding(horizontal = Spacing4, vertical = 14.dp),
-        // 제목 / 추천 값 / 설명 사이 4dp
-        verticalArrangement = Arrangement.spacedBy(Spacing1)
-    ) {
-        Text(text = "AI 추천 — $exerciseName", style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Bold), color = Blue700)
-        Text(text = values, style = fitMateTextStyle(13.sp, 20.sp), color = Blue900)
-        Text(text = "최근 운동 기록을 기준으로 추천해요.", style = fitMateTextStyle(12.sp, 20.sp), color = TextSecondary)
-    }
+    // Figma: 제목 + 추천 값 두 줄. 운동 탭과 같은 공용 카드를 쓴다
+    WorkoutAiRecommendationCard(exerciseName = exerciseName, values = values)
 }
 
 @Preview(name = "입력 전", widthDp = 394, heightDp = 892)

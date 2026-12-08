@@ -19,6 +19,7 @@ import com.fitmate.presentation.designsystem.component.ProgressTopBar
 import com.fitmate.presentation.designsystem.theme.Gray600
 import com.fitmate.presentation.designsystem.theme.Spacing6
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 internal const val SIGNUP_TOTAL_STEPS = 10
 
@@ -77,7 +78,7 @@ internal fun SignupHelperText(
 ) {
     Text(
         text = text,
-        style = fitMateTextStyle(12.sp, 16.sp, FontWeight.Thin),
+        style = fitMateTextStyle(12.sp, 16.sp, FontWeight.Thin).withFullLineHeight(),
         color = color,
         modifier = modifier
     )

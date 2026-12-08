@@ -23,11 +23,13 @@ import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.Blue600
 import com.fitmate.presentation.designsystem.theme.BorderDefault
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
+import com.fitmate.presentation.designsystem.theme.Gray300
 import com.fitmate.presentation.designsystem.theme.MinTouchTarget
 import com.fitmate.presentation.designsystem.theme.ShapeMedium
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 // 텍스트 한 줄짜리 선택 박스 (성별 / 요일). 너비는 호출하는 쪽에서 정한다
 @Composable
@@ -37,15 +39,24 @@ fun SelectableBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selectedTextColor: Color = Blue600,
-    height: Dp = MinTouchTarget
+    height: Dp = MinTouchTarget,
+    enabled: Boolean = true
 ) {
+    // 비활성(이미 지난 요일 등)은 선택 여부와 관계없이 회색으로 보이고 누를 수 없다
+    val showSelected = selected && enabled
     Box(
         modifier = modifier
             .height(height)
             .clip(ShapeMedium)
-            .background(if (selected) Blue100 else White)
-            .border(1.dp, if (selected) Blue500 else BorderDefault, ShapeMedium)
-            .clickable(onClick = onClick),
+            .background(
+                when {
+                    !enabled -> DisabledBoxBackground
+                    showSelected -> Blue100
+                    else -> White
+                }
+            )
+            .border(1.dp, if (showSelected) Blue500 else BorderDefault, ShapeMedium)
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -53,12 +64,14 @@ fun SelectableBox(
             style = fitMateTextStyle(
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-            ),
-            color = if (selected) selectedTextColor else TextSecondary
+                fontWeight = if (showSelected) FontWeight.Bold else FontWeight.Normal
+            ).withFullLineHeight(),
+            color = if (showSelected) selectedTextColor else TextSecondary
         )
     }
 }
+
+private val DisabledBoxBackground = Gray300.copy(alpha = 0.35f)
 
 @Preview
 @Composable

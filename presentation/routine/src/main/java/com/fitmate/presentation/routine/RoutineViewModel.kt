@@ -31,7 +31,7 @@ data class RoutineUiState(
     // 요일 문구("월")별 상세. 쉬는 날은 없다
     val dayDetails: Map<String, RoutineDayDetailUi> = emptyMap(),
     val todayLabel: String = currentDayLabel(),
-    // 오늘의 운동 상단 장소 칩 (헬스장 이름 / 집 / 야외)
+    // 오늘의 운동 상단 장소 표시. 오늘 루틴에 저장된 장소 이름 (없으면 운동 환경으로 정한 이름)
     val placeLabel: String = ""
 )
 
@@ -64,10 +64,17 @@ class RoutineViewModel @Inject constructor(
             val member = async { memberRepository.getMyInfo().getOrNull() }
             val environments = async { memberRepository.getWorkoutEnvironments().getOrNull() }
             val exercises = async { catalogRepository.getExercises().getOrNull().orEmpty() }
+            // 오늘의 운동 장소는 오늘 루틴에 저장된 장소 이름으로 보여준다 (오늘 장소를 바꿨으면 바뀐 장소)
+            val todayRoutine = async { routineRepository.getTodayRoutine().getOrNull() }
 
             routineRepository.getWeeklyRoutine()
                 .onSuccess { routine ->
-                    val environment = environments.await()?.environments?.firstOrNull { it.id == routine?.environmentId }
+                    val environmentList = environments.await()?.environments.orEmpty()
+                    val environment = environmentList.firstOrNull { it.id == routine?.environmentId }
+                    val today = todayRoutine.await()
+                    val todayPlace = today?.locationName?.takeIf { it.isNotBlank() }
+                        ?: environmentList.firstOrNull { it.id == today?.environmentId }?.placeLabel()
+                        ?: environment?.placeLabel()
                     val recordTypes = exercises.await().associate { it.code to it.recordType }
                     _uiState.update {
                         it.copy(
@@ -75,7 +82,7 @@ class RoutineViewModel @Inject constructor(
                             todayLabel = currentDayLabel(),
                             routine = routine?.toUi(environment, member.await()?.exerciseLevel?.label()),
                             dayDetails = routine?.dayDetails(recordTypes).orEmpty(),
-                            placeLabel = environment?.placeLabel().orEmpty()
+                            placeLabel = todayPlace.orEmpty()
                         )
                     }
                 }

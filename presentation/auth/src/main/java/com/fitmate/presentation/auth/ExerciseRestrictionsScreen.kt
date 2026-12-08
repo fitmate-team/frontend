@@ -33,6 +33,7 @@ import com.fitmate.presentation.designsystem.theme.Spacing8
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val SectionSpacing = 28.dp
 
@@ -109,7 +110,7 @@ private fun ConcernCheckRow(checked: Boolean, onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(Spacing3))
         Text(
             text = "고려해야할 부분이 있어요",
-            style = fitMateTextStyle(15.sp, 22.5.sp),
+            style = fitMateTextStyle(15.sp, 22.5.sp).withFullLineHeight(),
             color = TextPrimary
         )
     }

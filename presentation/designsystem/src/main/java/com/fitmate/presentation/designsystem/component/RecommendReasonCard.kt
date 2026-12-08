@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.theme.Blue500
@@ -30,6 +31,7 @@ import com.fitmate.presentation.designsystem.theme.Spacing3
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val RecommendReasonShape = RoundedCornerShape(14.dp)
 
@@ -39,13 +41,14 @@ fun RecommendReasonCard(
     icon: ImageVector,
     title: String,
     content: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    borderWidth: Dp = 1.dp
 ) {
     Column(
         modifier = modifier
             .clip(RecommendReasonShape)
             .background(White)
-            .border(1.dp, BorderDefault, RecommendReasonShape)
+            .border(borderWidth, BorderDefault, RecommendReasonShape)
             .padding(horizontal = 14.dp, vertical = Spacing3)
     ) {
         Row(
@@ -61,13 +64,13 @@ fun RecommendReasonCard(
             )
             Text(
                 text = title,
-                style = fitMateTextStyle(11.sp, 16.5.sp, FontWeight.Bold),
+                style = fitMateTextStyle(11.sp, 16.5.sp, FontWeight.Bold).withFullLineHeight(),
                 color = Gray700
             )
         }
         Text(
             text = content,
-            style = fitMateTextStyle(13.sp, 18.sp),
+            style = fitMateTextStyle(13.sp, 18.sp).withFullLineHeight(),
             color = TextPrimary
         )
     }

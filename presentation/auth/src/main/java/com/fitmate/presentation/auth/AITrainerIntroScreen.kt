@@ -60,6 +60,7 @@ import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateDisplayTextStyle
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val HeaderHeight = 220.dp
 
@@ -98,14 +99,14 @@ fun AITrainerIntroScreen(
             FlexibleSpacer(Spacing6, min = Spacing3)
             Text(
                 text = "나에게 맞는 운동을\n시작해볼까요?",
-                style = fitMateDisplayTextStyle(26.sp, 36.sp, letterSpacing = (-0.3).sp),
+                style = fitMateDisplayTextStyle(26.sp, 36.sp, letterSpacing = (-0.3).sp).withFullLineHeight(),
                 color = TextPrimary,
                 modifier = Modifier.padding(horizontal = Spacing6)
             )
             Spacer(modifier = Modifier.height(Spacing4))
             Text(
                 text = "몇 가지 정보를 알려주시면 FitMate가 회원님에게\n맞는 운동 계획을 만들어드려요.",
-                style = fitMateTextStyle(16.sp, 24.sp),
+                style = fitMateTextStyle(16.sp, 24.sp).withFullLineHeight(),
                 color = TextSecondary,
                 modifier = Modifier.padding(horizontal = Spacing6)
             )
@@ -169,14 +170,14 @@ private fun AiTrainerCard() {
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "FitMate AI Trainer",
-                style = fitMateDisplayTextStyle(14.sp, 20.sp),
+                style = fitMateDisplayTextStyle(14.sp, 20.sp).withFullLineHeight(),
                 color = Gray700
             )
         }
         Spacer(modifier = Modifier.height(Spacing3))
         Text(
             text = "신체 정보, 운동 목표, 운동 환경과 실제 운동 기록을 반영해 나에게 맞는 루틴으로 계속 조정해요.",
-            style = fitMateTextStyle(14.sp, 22.sp),
+            style = fitMateTextStyle(14.sp, 22.sp).withFullLineHeight(),
             color = TextPrimary
         )
         Spacer(modifier = Modifier.height(Spacing5))
@@ -200,7 +201,7 @@ private fun AiTrainerTag(text: String) {
     ) {
         Text(
             text = text,
-            style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Bold),
+            style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Bold).withFullLineHeight(),
             color = White
         )
     }

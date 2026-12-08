@@ -17,17 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Psychology
-import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,34 +52,38 @@ import com.fitmate.presentation.designsystem.theme.Spacing6
 import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 enum class PlanIcon { Upper, Lower, Cardio }
 
 data class RecommendedDay(
     val dayLabel: String,
     val title: String,
-    val exercises: String,
+    // 그날 운동 이름 전부. 카드에서 한 줄에 들어가는 만큼 보여주고 나머지는 "외 n종"으로 줄인다
+    val exercises: List<String>,
     val duration: String,
     val icon: PlanIcon
 )
 
 // 미리보기용 예시 데이터
 private val SampleRecommendedDays = listOf(
-    RecommendedDay("월", "상체", "벤치프레스 · 숄더프레스 · 체스트프레스", "약 55분", PlanIcon.Upper),
-    RecommendedDay("목", "하체", "스쿼트 · 레그프레스 · 레그컬", "약 60분", PlanIcon.Lower),
-    RecommendedDay("금", "상체", "랫풀다운 · 시티드로우 · 바벨컬", "약 55분", PlanIcon.Upper),
-    RecommendedDay("일", "유산소", "러닝", "약 65분", PlanIcon.Cardio)
+    RecommendedDay("월", "상체", listOf("벤치프레스", "숄더프레스", "체스트프레스", "레터럴레이즈"), "약 55분", PlanIcon.Upper),
+    RecommendedDay("목", "하체", listOf("스쿼트", "레그프레스", "레그컬"), "약 60분", PlanIcon.Lower),
+    RecommendedDay("금", "상체", listOf("랫풀다운", "시티드로우", "바벨컬"), "약 55분", PlanIcon.Upper),
+    RecommendedDay("일", "유산소", listOf("러닝"), "약 65분", PlanIcon.Cardio)
 )
 
 // 루틴 아이콘과 크기. 하체 아이콘은 44dp 박스 전체를 기준으로 그려져 있다
 @Composable
 internal fun PlanIcon.toIcon(): Pair<ImageVector, Dp> = when (this) {
-    PlanIcon.Upper -> Icons.Rounded.Upload to 22.dp
+    PlanIcon.Upper -> ImageVector.vectorResource(R.drawable.ic_symbol_upload) to 22.dp
     PlanIcon.Lower -> ImageVector.vectorResource(R.drawable.ic_leg_day) to 44.dp
-    PlanIcon.Cardio -> Icons.AutoMirrored.Rounded.DirectionsRun to 22.dp
+    PlanIcon.Cardio -> ImageVector.vectorResource(R.drawable.ic_symbol_directions_run) to 22.dp
 }
 
 private val ReasonButtonShape = RoundedCornerShape(14.dp)
+private val WhyButtonExtraWidth = 5.dp
+private val FigmaBorderWidth = 1.2.dp
 
 // 3.6 이번 주 추천 루틴. tags는 목표 / 운동 방식, summary는 "주 4회 · 회당 약 60분"
 @Composable
@@ -121,7 +121,9 @@ fun RoutineAiResultScreen(
                         title = day.title,
                         exercises = day.exercises,
                         footer = WeeklyPlanFooter.Duration(day.duration),
-                        onClick = { onOpenDay(day.dayLabel) }
+                        onClick = { onOpenDay(day.dayLabel) },
+                        // Figma: 제목과 운동 목록 사이 간격 없음
+                        titleSpacing = 0.dp
                     )
                 }
             }
@@ -148,8 +150,9 @@ private fun RecommendSummaryCard(tags: List<String>, summary: String) {
             .height(90.dp)
             .clip(ShapeLarge)
             .background(Blue100)
-            .border(1.dp, Blue500, ShapeLarge)
-            .padding(horizontal = Spacing5, vertical = Spacing4)
+            .border(FigmaBorderWidth, Blue500, ShapeLarge)
+            // Figma: 내용(56dp)이 카드 가운데에 와서 위 여백이 17dp
+            .padding(start = Spacing5, end = Spacing5, top = 17.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             tags.forEachIndexed { index, tag ->
@@ -160,20 +163,20 @@ private fun RecommendSummaryCard(tags: List<String>, summary: String) {
                         .height(24.dp)
                         .clip(ShapeFull)
                         .background(if (filled) Blue500 else Blue100)
-                        .border(1.dp, Blue500, ShapeFull)
+                        .border(FigmaBorderWidth, Blue500, ShapeFull)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = tag,
-                        style = fitMateTextStyle(11.sp, 16.5.sp, FontWeight.Bold),
+                        style = fitMateTextStyle(11.sp, 16.5.sp, FontWeight.Bold).withFullLineHeight(),
                         color = if (filled) White else Blue500
                     )
                 }
             }
         }
         Spacer(modifier = Modifier.height(Spacing2))
-        Text(text = summary, style = fitMateTextStyle(13.sp, 20.sp, FontWeight.Bold), color = Blue700)
+        Text(text = summary, style = fitMateTextStyle(13.sp, 20.sp, FontWeight.Bold).withFullLineHeight(), color = Blue700)
     }
 }
 
@@ -181,19 +184,26 @@ private fun RecommendSummaryCard(tags: List<String>, summary: String) {
 private fun WhyRecommendButton(onClick: () -> Unit) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            // Figma: 이 버튼만 폭이 351dp라 위 카드(346dp)보다 오른쪽으로 5dp 더 나온다.
+            // 화면 폭이 달라도 카드보다 5dp 넓게 그린다
+            .layout { measurable, constraints ->
+                val extra = WhyButtonExtraWidth.roundToPx()
+                val width = constraints.maxWidth + extra
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
+            }
             .clip(ReasonButtonShape)
             .background(White)
-            .border(1.dp, BorderDefault, ReasonButtonShape)
+            .border(FigmaBorderWidth, BorderDefault, ReasonButtonShape)
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing4, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(imageVector = Icons.Rounded.Psychology, contentDescription = null, tint = Blue500, modifier = Modifier.size(20.dp))
+        Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_psychology), contentDescription = null, tint = Blue500, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(10.dp))
-        Text(text = "왜 이렇게 추천했나요?", style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold), color = TextPrimary)
+        Text(text = "왜 이렇게 추천했나요?", style = fitMateTextStyle(14.sp, 21.sp, FontWeight.Bold).withFullLineHeight(), color = TextPrimary)
         Spacer(modifier = Modifier.width(10.dp))
-        Icon(imageVector = Icons.Rounded.ChevronRight, contentDescription = null, tint = Gray200, modifier = Modifier.size(20.dp))
+        Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_chevron_right), contentDescription = null, tint = Gray200, modifier = Modifier.size(20.dp))
     }
 }
 

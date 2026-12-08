@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "calendar_month" (wght700fill1). Figma 아이콘 폰트와 같은 굵기 / 채움 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M212-46q-53 0-89.5-36.5T86-172v-536q0-53 36.5-89.5T212-834h28v-29q0-21 15.5-36t36.5-15q21 0 36 15t15 36v29h274v-29q0-21 15.5-36t36.5-15q21 0 36 15t15 36v29h28q53 0 89.5 36.5T874-708v536q0 53-36.5 89.5T748-46H212Zm0-126h536v-388H212v388Zm268-220q-20 0-34-14t-14-34q0-20 14-34t34-14q20 0 34 14t14 34q0 20-14 34t-34 14Zm-194-14q-14-14-14-34t14-34q14-14 34-14t34 14q14 14 14 34t-14 34q-14 14-34 14t-34-14Zm354 14q-19 0-33.5-14T592-440q0-20 14.5-34t33.5-14q20 0 34 14t14 34q0 20-14 34t-34 14ZM480-232q-20 0-34-14.5T432-280q0-20 14-34t34-14q20 0 34 14t14 34q0 19-14 33.5T480-232Zm-194-14.5Q272-261 272-280q0-20 14-34t34-14q20 0 34 14t14 34q0 19-14 33.5T320-232q-20 0-34-14.5ZM640-232q-19 0-33.5-14.5T592-280q0-20 14.5-34t33.5-14q20 0 34 14t14 34q0 19-14 33.5T640-232Z" />
+    </group>
+</vector>

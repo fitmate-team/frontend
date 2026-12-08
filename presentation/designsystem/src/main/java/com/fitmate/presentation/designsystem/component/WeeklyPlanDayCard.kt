@@ -1,5 +1,7 @@
 package com.fitmate.presentation.designsystem.component
 
+import com.fitmate.presentation.designsystem.R
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,6 +44,7 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val DayIconSize = 44.dp
 
@@ -53,11 +54,13 @@ fun WeeklyPlanDayCard(
     dayLabel: String,
     icon: ImageVector,
     title: String,
-    exercises: String,
+    exercises: List<String>,
     footer: WeeklyPlanFooter,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 22.dp
+    iconSize: Dp = 22.dp,
+    // 제목과 운동 목록 사이 간격. 3.6 이번 주 추천 루틴(Figma)은 간격 없이 붙어 있다
+    titleSpacing: Dp = Spacing1
 ) {
     Row(
         modifier = modifier
@@ -81,37 +84,44 @@ fun WeeklyPlanDayCard(
                 Icon(imageVector = icon, contentDescription = null, tint = Blue600, modifier = Modifier.size(iconSize))
             }
             Spacer(modifier = Modifier.height(Spacing1))
-            Text(text = dayLabel, style = fitMateTextStyle(11.sp, 16.5.sp), color = TextPrimary)
+            Text(text = dayLabel, style = fitMateTextStyle(11.sp, 16.5.sp).withFullLineHeight(), color = TextPrimary)
         }
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = fitMateTextStyle(15.sp, 22.5.sp, FontWeight.Bold), color = TextPrimary)
-            Spacer(modifier = Modifier.height(Spacing1))
-            Text(text = exercises, style = fitMateTextStyle(12.sp, 18.sp), color = TextSecondary)
+            Text(text = title, style = fitMateTextStyle(15.sp, 22.5.sp, FontWeight.Bold).withFullLineHeight(), color = TextPrimary)
+            Spacer(modifier = Modifier.height(titleSpacing))
+            // 카드 높이가 100으로 고정이라 운동 이름은 항상 한 줄. 홈처럼 들어가는 만큼 보여주고 넘치면 "외 n종"
+            OneLineExerciseSummary(
+                names = exercises,
+                style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
+                color = TextSecondary,
+                modifier = Modifier.fillMaxWidth(),
+                separator = " · "
+            )
             when (footer) {
                 is WeeklyPlanFooter.Duration -> Row(
                     modifier = Modifier.padding(top = Spacing1),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_schedule),
                         contentDescription = null,
                         tint = TextSecondary,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(Spacing1))
-                    Text(text = footer.text, style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Bold), color = TextSecondary)
+                    Text(text = footer.text, style = fitMateTextStyle(12.sp, 18.sp, FontWeight.Bold).withFullLineHeight(), color = TextSecondary)
                 }
                 is WeeklyPlanFooter.Rest -> Text(
                     text = footer.text,
-                    style = fitMateTextStyle(12.sp, 18.sp),
+                    style = fitMateTextStyle(12.sp, 18.sp).withFullLineHeight(),
                     color = Blue500
                 )
             }
         }
         Spacer(modifier = Modifier.width(14.dp))
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = ImageVector.vectorResource(R.drawable.ic_symbol_chevron_right),
             contentDescription = null,
             tint = Gray200,
             modifier = Modifier.size(20.dp)
@@ -138,7 +148,7 @@ private fun WeeklyPlanDayCardPreview() {
                 dayLabel = "월",
                 icon = Icons.Rounded.Upload,
                 title = "상체",
-                exercises = "벤치프레스 · 숄더프레스 · 체스트프레스",
+                exercises = listOf("벤치프레스", "숄더프레스", "체스트프레스"),
                 footer = WeeklyPlanFooter.Duration("약 55분"),
                 onClick = {}
             )
@@ -146,7 +156,7 @@ private fun WeeklyPlanDayCardPreview() {
                 dayLabel = "월",
                 icon = Icons.Rounded.Upload,
                 title = "상체",
-                exercises = "벤치프레스 · 숄더프레스 · 체스트프레스",
+                exercises = listOf("벤치프레스", "숄더프레스", "체스트프레스"),
                 footer = WeeklyPlanFooter.Rest("휴식 90초"),
                 onClick = {}
             )
