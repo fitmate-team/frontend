@@ -71,7 +71,9 @@ data class WatchExercisePayload(
     val reps: Int? = null,
     // 시간 운동(유산소 등)
     val durationSeconds: Int? = null,
-    val restSeconds: Int? = null
+    val restSeconds: Int? = null,
+    // 중량 운동. weightKg가 없으면 워치가 시작 전에 처음 쓸 중량을 정하게 한다
+    val weightRequired: Boolean = false
 )
 
 // 워치 → 휴대폰: 운동 세션 기록. 같은 세션은 같은 경로로 덮어쓴다
@@ -93,7 +95,17 @@ data class WatchSessionPayload(
     // 10초 평균으로 줄인 심박. 원본은 워치 DB에 있다
     val heartRateSamples: List<HeartRateSamplePayload>,
     val heartRateWarnings: List<HeartRateSamplePayload>,
-    val updatedAt: Long
+    val updatedAt: Long,
+    // 워치에서 시작 전에 정한 중량. 휴대폰이 운동 시작 API 전에 오늘 루틴에 저장한다
+    val exerciseWeights: List<WatchExerciseWeightPayload> = emptyList()
+)
+
+@Serializable
+data class WatchExerciseWeightPayload(
+    val routineExerciseId: Long,
+    // 오늘 루틴에서의 순서. 중량을 저장하면 서버가 운동 ID를 새로 만들어 순서로 다시 찾는다
+    val exerciseIndex: Int,
+    val weightKg: Int
 )
 
 @Serializable
@@ -102,6 +114,8 @@ enum class WatchSessionStatus { IN_PROGRESS, FINISHED }
 @Serializable
 data class WatchExerciseResultPayload(
     val routineExerciseId: Long,
+    // 오늘 루틴에서의 순서 (운동 ID가 바뀌었을 때 순서로 다시 찾는다). 예전 버전은 -1
+    val exerciseIndex: Int = -1,
     val completedSets: Int,
     // 이 운동 세트를 하는 데 쓴 시간 (휴식 제외)
     val exerciseSeconds: Long = 0,

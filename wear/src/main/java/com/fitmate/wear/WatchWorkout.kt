@@ -15,8 +15,13 @@ data class WatchExercise(
     val previous: WatchSet?,
     val routineExerciseId: Long = 0,
     // null이면 운동 전체 휴식 시간
-    val restSeconds: Int? = null
-)
+    val restSeconds: Int? = null,
+    // 중량 운동
+    val weightRequired: Boolean = false
+) {
+    // 중량 운동인데 서버에 정해 둔 중량이 없으면 시작 전에 정한다 (휴대폰 운동 중량 설정과 같다)
+    val needsWeight: Boolean get() = weightRequired && sets.all { it.weightKg == null }
+}
 
 data class WatchWorkout(
     val title: String,
@@ -27,7 +32,25 @@ data class WatchWorkout(
     val heartRateLimitBpm: Int = DEFAULT_HEART_RATE_LIMIT_BPM
 ) {
     val totalSets: Int get() = exercises.sumOf { it.sets.size }
+
+    // 시작 전에 중량을 정해야 하는 운동 순서
+    val exerciseIndexesNeedingWeight: List<Int>
+        get() = exercises.indices.filter { exercises[it].needsWeight }
+
+    // 정한 중량(운동 순서 → kg)을 모든 세트에 넣는다
+    fun withWeights(weights: Map<Int, Int>): WatchWorkout =
+        if (weights.isEmpty()) this
+        else copy(
+            exercises = exercises.mapIndexed { index, exercise ->
+                weights[index]?.let { kg -> exercise.copy(sets = exercise.sets.map { it.copy(weightKg = kg) }) } ?: exercise
+            }
+        )
 }
+
+// 중량 설정 화면의 처음 값과 범위 (휴대폰 중량 설정과 같이 1kg 단위)
+const val DefaultStartWeightKg = 5
+const val MinWeightKg = 1
+const val MaxWeightKg = 300
 
 // 미리보기용 예시 데이터
 val SampleWatchWorkout = WatchWorkout(
@@ -64,6 +87,16 @@ data class WatchProgress(val exerciseIndex: Int, val setIndex: Int)
 
 sealed interface WatchStep {
     data object Ready : WatchStep
+
+    // 시작 전 중량 설정. pending은 아직 정할 운동 순서(첫 번째가 지금 화면), weights는 이미 정한 중량
+    data class WeightSetting(
+        val pending: List<Int>,
+        val weightKg: Int,
+        val weights: Map<Int, Int> = emptyMap()
+    ) : WatchStep {
+        val exerciseIndex: Int get() = pending.first()
+    }
+
     data class Exercising(val progress: WatchProgress) : WatchStep
 
     // 완료한 세트 다음 세트(next)를 기다리는 휴식

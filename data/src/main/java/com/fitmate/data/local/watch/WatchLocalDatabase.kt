@@ -46,7 +46,9 @@ data class WatchSessionEntity(
     val uploadedAt: Long? = null,
     val uploadError: String? = null,
     // 휴대폰 난이도 화면에서 고른 체감 난이도 (서버 값). 고르기 전에는 운동 종료 API를 보내지 않는다
-    val perceivedDifficulty: String? = null
+    val perceivedDifficulty: String? = null,
+    // 워치에서 시작 전에 정한 중량 (WatchExerciseWeightPayload 목록 JSON). 운동 시작 API 전에 오늘 루틴에 저장한다
+    val exerciseWeightsJson: String? = null
 )
 
 @Entity(
@@ -67,7 +69,9 @@ data class WatchExerciseResultEntity(
     val completedSets: Int,
     val minHeartRate: Int?,
     val maxHeartRate: Int?,
-    @ColumnInfo(defaultValue = "0") val exerciseSeconds: Long = 0
+    @ColumnInfo(defaultValue = "0") val exerciseSeconds: Long = 0,
+    // 오늘 루틴에서의 순서. 서버 운동 ID가 바뀌었을 때 순서로 다시 찾는다 (예전 워치 기록은 -1)
+    @ColumnInfo(defaultValue = "-1") val exerciseIndex: Int = -1
 )
 
 @Entity(
@@ -179,7 +183,7 @@ interface WatchLocalDao {
         WatchHeartRateEntity::class,
         WatchWorkoutPushEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class WatchLocalDatabase : RoomDatabase() {
@@ -188,7 +192,7 @@ abstract class WatchLocalDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): WatchLocalDatabase =
             Room.databaseBuilder(context, WatchLocalDatabase::class.java, "fitmate_watch_phone.db")
-                .addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5)
+                .addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5, Migration5To6)
                 .build()
 
         // 2: 서버 업로드 상태
@@ -218,6 +222,14 @@ abstract class WatchLocalDatabase : RoomDatabase() {
         private val Migration4To5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE watch_session ADD COLUMN perceivedDifficulty TEXT")
+            }
+        }
+
+        // 6: 워치에서 정한 중량 / 운동 순서
+        private val Migration5To6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE watch_session ADD COLUMN exerciseWeightsJson TEXT")
+                db.execSQL("ALTER TABLE watch_exercise_result ADD COLUMN exerciseIndex INTEGER NOT NULL DEFAULT -1")
             }
         }
     }

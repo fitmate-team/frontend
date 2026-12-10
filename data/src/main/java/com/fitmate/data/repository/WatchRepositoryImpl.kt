@@ -13,9 +13,12 @@ import com.fitmate.domain.model.WatchOpenResult
 import com.fitmate.domain.model.WatchSession
 import com.fitmate.domain.repository.WatchRepository
 import com.fitmate.data.wear.WatchIntegrationManager
+import com.fitmate.wearprotocol.WatchExerciseWeightPayload
 import com.fitmate.wearprotocol.WatchSessionPayload
 import com.fitmate.wearprotocol.WatchSessionStatus
+import com.fitmate.wearprotocol.WearJson
 import com.fitmate.wearprotocol.WearPaths
+import kotlinx.serialization.builtins.ListSerializer
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.Wearable
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -264,11 +267,20 @@ class WatchRepositoryImpl @Inject constructor(
                 serverStartedAt = saved?.serverStartedAt,
                 uploadedAt = saved?.uploadedAt,
                 uploadError = saved?.uploadError,
-                perceivedDifficulty = saved?.perceivedDifficulty
+                perceivedDifficulty = saved?.perceivedDifficulty,
+                exerciseWeightsJson = payload.exerciseWeights.takeIf { it.isNotEmpty() }
+                    ?.let { WearJson.encodeToString(ListSerializer(WatchExerciseWeightPayload.serializer()), it) }
+                    ?: saved?.exerciseWeightsJson
             ),
             exercises = payload.exercises.map {
                 WatchExerciseResultEntity(
-                    payload.sessionId, it.routineExerciseId, it.completedSets, it.minHeartRate, it.maxHeartRate, it.exerciseSeconds
+                    sessionId = payload.sessionId,
+                    routineExerciseId = it.routineExerciseId,
+                    completedSets = it.completedSets,
+                    minHeartRate = it.minHeartRate,
+                    maxHeartRate = it.maxHeartRate,
+                    exerciseSeconds = it.exerciseSeconds,
+                    exerciseIndex = it.exerciseIndex
                 )
             },
             heartRates = payload.heartRateSamples.map { WatchHeartRateEntity(payload.sessionId, it.time, it.bpm, warning = false) } +

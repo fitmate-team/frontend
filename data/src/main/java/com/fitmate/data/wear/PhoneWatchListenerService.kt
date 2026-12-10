@@ -259,7 +259,8 @@ private fun TodayWorkout.toWatchPayload() = WatchWorkoutPayload(
             weightKg = exercise.weightKg,
             reps = exercise.reps,
             durationSeconds = exercise.durationSeconds,
-            restSeconds = exercise.restSeconds
+            restSeconds = exercise.restSeconds,
+            weightRequired = exercise.weightRequired
         )
     }
 )

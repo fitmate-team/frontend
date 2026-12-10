@@ -120,7 +120,8 @@ class WatchWorkoutViewModel(application: Application) : AndroidViewModel(applica
         if (_step.value != WatchStep.Ready) return
         sessionId.value = session.sessionId
         startedAt = repository.getSessionStartedAt(session.sessionId) ?: System.currentTimeMillis()
-        _activeWorkout.value = workout
+        // 다시 받은 오늘 운동에는 시작 전에 정한 중량이 없을 수 있어 세션에 남긴 값을 넣는다
+        _activeWorkout.value = workout.withWeights(repository.getSessionWeights(session.sessionId))
         val last = session.completedSets.maxWithOrNull(compareBy({ it.exerciseIndex }, { it.setIndex }))
         val next = if (last == null) {
             WatchProgress(0, 0)
@@ -135,15 +136,53 @@ class WatchWorkoutViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    // 중량을 정해야 하는 운동이 있으면 중량 설정부터, 없으면 바로 운동을 시작한다
     fun start() {
         val workout = (todayWorkout.value as? TodayWorkoutState.Ready)?.workout ?: return
         if (_step.value != WatchStep.Ready || workout.exercises.isEmpty()) return
+        val pending = workout.exerciseIndexesNeedingWeight
+        if (pending.isEmpty()) {
+            begin(workout, emptyMap())
+        } else {
+            _step.value = WatchStep.WeightSetting(pending = pending, weightKg = DefaultStartWeightKg)
+        }
+    }
+
+    fun changeWeight(deltaKg: Int) {
+        val setting = _step.value as? WatchStep.WeightSetting ?: return
+        _step.value = setting.copy(weightKg = (setting.weightKg + deltaKg).coerceIn(MinWeightKg, MaxWeightKg))
+    }
+
+    // 지금 운동의 중량을 정하고 다음 운동으로. 다 정했으면 운동을 시작한다
+    fun confirmWeight() {
+        val setting = _step.value as? WatchStep.WeightSetting ?: return
+        val weights = setting.weights + (setting.exerciseIndex to setting.weightKg)
+        val rest = setting.pending.drop(1)
+        if (rest.isNotEmpty()) {
+            // 다음 운동도 방금 정한 중량에서 시작한다
+            _step.value = WatchStep.WeightSetting(pending = rest, weightKg = setting.weightKg, weights = weights)
+            return
+        }
+        val workout = (todayWorkout.value as? TodayWorkoutState.Ready)?.workout ?: run {
+            _step.value = WatchStep.Ready
+            return
+        }
+        begin(workout, weights)
+    }
+
+    // 중량 설정에서 뒤로가기: 시작 전 화면으로 돌아간다
+    fun cancelWeightSetting() {
+        if (_step.value is WatchStep.WeightSetting) _step.value = WatchStep.Ready
+    }
+
+    private fun begin(workout: WatchWorkout, weights: Map<Int, Int>) {
+        val active = workout.withWeights(weights)
         val id = UUID.randomUUID().toString()
         sessionId.value = id
-        _activeWorkout.value = workout
+        _activeWorkout.value = active
         startedAt = System.currentTimeMillis()
         _step.value = WatchStep.Exercising(WatchProgress(0, 0))
-        write { repository.startSession(workout, id, startedAt) }
+        write { repository.startSession(active, id, startedAt, weights) }
         startHeartRate(id)
     }
 
