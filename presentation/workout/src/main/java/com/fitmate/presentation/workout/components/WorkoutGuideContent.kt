@@ -4,11 +4,6 @@ package com.fitmate.presentation.workout.components
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.fitmate.presentation.designsystem.theme.*
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import kotlinx.coroutines.delay
 
 @Composable
 fun WorkoutGuideContent(
@@ -218,117 +219,152 @@ private fun VideoLoading() {
         )
     }
 }
-
 @Composable
 private fun YouTubeVideoPlayer(
     videoId: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    var isLoading by remember(videoId) {
-        mutableStateOf(true)
+    var retryCount by remember(videoId) {
+        mutableIntStateOf(0)
     }
 
-    var hasError by remember(videoId) {
-        mutableStateOf(false)
-    }
+    key(videoId, lifecycleOwner, retryCount) {
 
-    val webView = remember(context, videoId) {
-        WebView(context).apply {
+        var isLoading by remember {
+            mutableStateOf(true)
+        }
 
-            setBackgroundColor(
-                android.graphics.Color.BLACK
-            )
+        var hasError by remember {
+            mutableStateOf(false)
+        }
 
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = true
+        val playerView = remember(context) {
+            YouTubePlayerView(context).apply {
 
-            webChromeClient = WebChromeClient()
+                addYouTubePlayerListener(
+                    object : AbstractYouTubePlayerListener() {
 
-            webViewClient = object : WebViewClient() {
+                        override fun onReady(
+                            youTubePlayer: YouTubePlayer
+                        ) {
+                            Log.d(
+                                "FitMateVideo",
+                                "플레이어 준비 완료: $videoId"
+                            )
 
-                override fun onPageFinished(
-                    view: WebView?,
-                    url: String?
-                ) {
-                    Log.d(
+                            youTubePlayer.cueVideo(
+                                videoId,
+                                0f
+                            )
+
+                            isLoading = false
+                        }
+
+                        override fun onStateChange(
+                            youTubePlayer: YouTubePlayer,
+                            state: PlayerConstants.PlayerState
+                        ) {
+                            Log.d(
+                                "FitMateVideo",
+                                "플레이어 상태: $state"
+                            )
+                        }
+
+                        override fun onError(
+                            youTubePlayer: YouTubePlayer,
+                            error: PlayerConstants.PlayerError
+                        ) {
+                            Log.e(
+                                "FitMateVideo",
+                                "유튜브 재생 오류: $error"
+                            )
+
+                            isLoading = false
+                            hasError = true
+                        }
+                    }
+                )
+            }
+        }
+
+        DisposableEffect(playerView, lifecycleOwner) {
+
+            lifecycleOwner.lifecycle.addObserver(playerView)
+
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(playerView)
+                playerView.release()
+            }
+        }
+
+        // 무한 로딩 방지
+        LaunchedEffect(isLoading) {
+            if (isLoading) {
+                delay(15_000L)
+
+                if (isLoading) {
+                    Log.e(
                         "FitMateVideo",
-                        "페이지 로딩 완료: $url"
+                        "플레이어 초기화 시간 초과: $videoId"
                     )
 
                     isLoading = false
-                }
-
-                override fun onReceivedError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    error: WebResourceError?
-                ) {
-                    if (request?.isForMainFrame == true) {
-                        Log.e(
-                            "FitMateVideo",
-                            "WebView 오류: ${error?.description}"
-                        )
-
-                        isLoading = false
-                        hasError = true
-                    }
+                    hasError = true
                 }
             }
+        }
 
-            val watchUrl =
-                "https://m.youtube.com/watch?v=$videoId"
-
-            Log.d(
-                "FitMateVideo",
-                "모바일 유튜브 페이지 로딩: $watchUrl"
+        Box(
+            modifier = modifier,
+            contentAlignment = Alignment.Center
+        ) {
+            AndroidView(
+                factory = { playerView },
+                modifier = Modifier.fillMaxSize()
             )
 
-            loadUrl(watchUrl)
-        }
-    }
-
-    DisposableEffect(webView) {
-        onDispose {
-            webView.stopLoading()
-            webView.destroy()
-        }
-    }
-
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        AndroidView(
-            factory = { webView },
-            modifier = Modifier.fillMaxSize()
-        )
-
-        if (isLoading && !hasError) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFFE9EEF3)),
-                contentAlignment = Alignment.Center
-            ) {
-                VideoLoading()
+            if (isLoading && !hasError) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFFE9EEF3)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VideoLoading()
+                }
             }
-        }
 
-        if (hasError) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFFE9EEF3)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "영상을 불러오지 못했어요.",
-                    fontSize = 13.sp,
-                    color = TextSecondary
-                )
+            if (hasError) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFFE9EEF3)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "영상을 불러오지 못했어요.",
+                            fontSize = 13.sp,
+                            color = TextSecondary
+                        )
+
+                        Text(
+                            text = "다시 시도",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Blue600,
+                            modifier = Modifier.clickable {
+                                retryCount++
+                            }
+                        )
+                    }
+                }
             }
         }
     }
