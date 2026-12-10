@@ -1,5 +1,6 @@
 package com.fitmate.wear.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -38,7 +39,9 @@ data class WorkoutExerciseEntity(
     val weightKg: Int?,
     val reps: Int?,
     val durationSeconds: Int?,
-    val restSeconds: Int?
+    val restSeconds: Int?,
+    // 중량 운동. weightKg가 없으면 시작 전에 처음 쓸 중량을 정한다
+    @ColumnInfo(defaultValue = "0") val weightRequired: Boolean = false
 )
 
 // 휴대폰과 마지막으로 주고받은 상태 (한 줄만 쓴다)
@@ -65,7 +68,9 @@ data class SessionEntity(
     // 휴대폰에 데이터 아이템을 마지막으로 올린 시각
     val sentAt: Long?,
     // 휴대폰이 끝난 세션을 저장했다고 알려온 시각
-    val phoneAckedAt: Long?
+    val phoneAckedAt: Long?,
+    // 시작 전에 정한 중량 (WatchExerciseWeightPayload 목록 JSON). 휴대폰에서 오늘 운동을 다시 받아도 유지된다
+    val exerciseWeightsJson: String? = null
 )
 
 @Entity(

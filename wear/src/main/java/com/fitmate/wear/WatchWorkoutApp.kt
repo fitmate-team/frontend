@@ -48,6 +48,9 @@ fun WatchWorkoutApp(
         onDispose { view.keepScreenOn = false }
     }
 
+    // 중량 설정에서 뒤로가면 시작 전 화면으로 돌아간다
+    BackHandler(enabled = step is WatchStep.WeightSetting, onBack = viewModel::cancelWeightSetting)
+
     BackHandler(enabled = step is WatchStep.Resting || step is WatchStep.HeartRateWarning) {
         // 휴식 / 경고 화면에서 뒤로가면 휴식을 건너뛴다
         when (step) {
@@ -69,6 +72,17 @@ fun WatchWorkoutApp(
             is TodayWorkoutState.Ready -> WatchStartScreen(
                 workout = state.workout,
                 onStart = viewModel::start
+            )
+        }
+
+        is WatchStep.WeightSetting -> workout?.let {
+            WatchWeightScreen(
+                exerciseName = it.exercises[current.exerciseIndex].name,
+                weightKg = current.weightKg,
+                step = current.weights.size + 1,
+                stepCount = current.weights.size + current.pending.size,
+                onChange = viewModel::changeWeight,
+                onConfirm = viewModel::confirmWeight
             )
         }
 

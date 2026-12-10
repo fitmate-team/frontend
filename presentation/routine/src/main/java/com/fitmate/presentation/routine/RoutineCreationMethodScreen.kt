@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,16 +21,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitmate.presentation.designsystem.R
@@ -50,12 +58,16 @@ import com.fitmate.presentation.designsystem.theme.TextPrimary
 import com.fitmate.presentation.designsystem.theme.TextSecondary
 import com.fitmate.presentation.designsystem.theme.White
 import com.fitmate.presentation.designsystem.theme.fitMateTextStyle
+import com.fitmate.presentation.designsystem.theme.keepWordsTogether
+import com.fitmate.presentation.designsystem.theme.readAs
 import com.fitmate.presentation.designsystem.theme.withFullLineHeight
 
 private val MethodIconShape = RoundedCornerShape(8.dp)
 // Figma 카드 테두리 1.332
 private val MethodCardBorderWidth = 1.332.dp
 private val RecommendBadgeShape = RoundedCornerShape(topEnd = 12.dp, bottomStart = 12.dp)
+// Figma 카드 높이. 작은 화면이나 큰 글씨에서 설명이 더 줄바꿈되면 글자가 잘리지 않게 늘어난다
+private val MethodCardMinHeight = 110.dp
 
 // 3.3 루틴 만들기 - 방식 선택
 @Composable
@@ -125,10 +137,15 @@ private fun RoutineMethodCard(
     onClick: () -> Unit,
     icon: @Composable BoxScope.() -> Unit
 ) {
+    // 추천 배지 높이만큼 위아래 여백을 둬 제목이 배지 밑으로 들어가지 않게 한다.
+    // 위아래를 같이 늘리므로 기본 크기(배지 23dp)에서도 내용은 Figma처럼 카드 가운데에 온다
+    val density = LocalDensity.current
+    var badgeHeight by remember { mutableStateOf(0.dp) }
+    val verticalPadding: Dp = maxOf(Spacing5, badgeHeight)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(110.dp)
             .clip(ShapeLarge)
             .background(White)
             .border(MethodCardBorderWidth, borderColor, ShapeLarge)
@@ -136,8 +153,9 @@ private fun RoutineMethodCard(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(Spacing5),
+                .fillMaxWidth()
+                .heightIn(min = MethodCardMinHeight)
+                .padding(horizontal = Spacing5, vertical = verticalPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -150,8 +168,19 @@ private fun RoutineMethodCard(
             Spacer(modifier = Modifier.width(Spacing4))
             Column(modifier = Modifier.weight(1f)) {
                 // Figma: 제목(줄 높이 24)과 설명(19 x 2줄)이 간격 없이 붙어 있다
-                Text(text = title, style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(), color = titleColor)
-                Text(text = description, style = fitMateTextStyle(13.sp, 19.sp).withFullLineHeight(), color = TextSecondary)
+                // 좁은 화면에서 "맡기 / 기"처럼 단어 중간에서 끊기지 않게 띄어쓰기에서만 줄을 바꾼다
+                Text(
+                    text = title.keepWordsTogether(),
+                    style = fitMateTextStyle(16.sp, 24.sp, FontWeight.Bold).withFullLineHeight(),
+                    color = titleColor,
+                    modifier = Modifier.readAs(title)
+                )
+                Text(
+                    text = description.keepWordsTogether(),
+                    style = fitMateTextStyle(13.sp, 19.sp).withFullLineHeight(),
+                    color = TextSecondary,
+                    modifier = Modifier.readAs(description)
+                )
             }
             Spacer(modifier = Modifier.width(Spacing4))
             Icon(
@@ -165,6 +194,7 @@ private fun RoutineMethodCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .onSizeChanged { badgeHeight = with(density) { it.height.toDp() } }
                     .clip(RecommendBadgeShape)
                     .background(Blue500)
                     .padding(start = 10.dp, top = 4.dp, end = Spacing3, bottom = 4.dp)
@@ -182,5 +212,12 @@ private fun RoutineMethodCard(
 @Preview(widthDp = 394, heightDp = 892)
 @Composable
 private fun RoutineCreationMethodScreenPreview() {
+    FitMateTheme { RoutineCreationMethodScreen() }
+}
+
+// 작은 화면 + 큰 글씨: 카드가 늘어나 설명이 잘리지 않는지 확인
+@Preview(name = "작은 화면 / 큰 글씨", widthDp = 320, heightDp = 640, fontScale = 1.3f)
+@Composable
+private fun RoutineCreationMethodScreenSmallPreview() {
     FitMateTheme { RoutineCreationMethodScreen() }
 }

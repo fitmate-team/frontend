@@ -9,8 +9,11 @@ import com.fitmate.wearprotocol.HeartRateSamplePayload
 import com.fitmate.wearprotocol.TodayWorkoutMessage
 import com.fitmate.wearprotocol.TodayWorkoutStatus
 import com.fitmate.wearprotocol.WatchExerciseResultPayload
+import com.fitmate.wearprotocol.WatchExerciseWeightPayload
 import com.fitmate.wearprotocol.WatchSessionPayload
 import com.fitmate.wearprotocol.WatchSessionStatus
+import com.fitmate.wearprotocol.WearJson
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -111,7 +114,8 @@ class WatchRepository(
                     weightKg = exercise.weightKg,
                     reps = exercise.reps,
                     durationSeconds = exercise.durationSeconds,
-                    restSeconds = exercise.restSeconds
+                    restSeconds = exercise.restSeconds,
+                    weightRequired = exercise.weightRequired
                 )
             }
         )
@@ -128,7 +132,11 @@ class WatchRepository(
 
     // ---------- 운동 세션 ----------
 
-    suspend fun startSession(workout: WatchWorkout, sessionId: String, startedAt: Long) {
+    // weights: 시작 전에 정한 중량 (운동 순서 → kg)
+    suspend fun startSession(workout: WatchWorkout, sessionId: String, startedAt: Long, weights: Map<Int, Int> = emptyMap()) {
+        val weightPayloads = weights.toSortedMap().mapNotNull { (index, kg) ->
+            workout.exercises.getOrNull(index)?.let { WatchExerciseWeightPayload(it.routineExerciseId, index, kg) }
+        }
         dao.insertSession(
             SessionEntity(
                 sessionId = sessionId,
@@ -138,11 +146,19 @@ class WatchRepository(
                 startedAt = startedAt,
                 endedAt = null,
                 sentAt = null,
-                phoneAckedAt = null
+                phoneAckedAt = null,
+                exerciseWeightsJson = weightPayloads.takeIf { it.isNotEmpty() }?.let { WearJson.encodeToString(WeightsSerializer, it) }
             )
         )
         sendSession(sessionId)
     }
+
+    // 진행 중이던 운동을 다시 열 때 시작 전에 정한 중량 (운동 순서 → kg)
+    suspend fun getSessionWeights(sessionId: String): Map<Int, Int> =
+        dao.getSession(sessionId)?.weights().orEmpty().associate { it.exerciseIndex to it.weightKg }
+
+    private fun SessionEntity.weights(): List<WatchExerciseWeightPayload> =
+        exerciseWeightsJson?.let { json -> runCatching { WearJson.decodeFromString(WeightsSerializer, json) }.getOrNull() }.orEmpty()
 
     suspend fun findInProgressSession(dailyRoutineId: Long): InProgressSession? {
         val session = dao.findInProgressSession(dailyRoutineId) ?: return null
@@ -240,9 +256,12 @@ class WatchRepository(
         val activeMillis = activeMillisByExercise(session.startedAt, setLogs, restLogs)
         val totalMillis = (end - session.startedAt).coerceAtLeast(0)
 
-        // 루틴의 모든 운동을 보낸다 (한 세트도 못 한 운동은 0세트)
+        // 루틴의 모든 운동을 보낸다 (한 세트도 못 한 운동은 0세트).
+        // 세트는 운동 순서로 센다: 휴대폰이 중량을 저장하면 서버 운동 ID가 바뀌어, 다시 받은 운동과 세트 기록의 ID가 다를 수 있다
         val exerciseIds = dao.getExercises(session.dailyRoutineId).map { it.routineExerciseId }
-            .ifEmpty { setLogs.map { it.routineExerciseId }.distinct() }
+            .ifEmpty {
+                setLogs.groupBy { it.exerciseIndex }.toSortedMap().values.map { it.first().routineExerciseId }
+            }
         val exerciseSamples = samples.filter { it.phase == WatchPhase.EXERCISE.name }.groupBy { it.routineExerciseId }
 
         return WatchSessionPayload(
@@ -257,12 +276,14 @@ class WatchRepository(
             minHeartRate = samples.minOfOrNull { it.bpm },
             maxHeartRate = samples.maxOfOrNull { it.bpm },
             avgHeartRate = samples.takeIf { it.isNotEmpty() }?.map { it.bpm }?.average()?.roundToInt(),
-            exercises = exerciseIds.map { id ->
-                val heartRates = exerciseSamples[id].orEmpty()
+            exercises = exerciseIds.mapIndexed { index, id ->
+                val loggedIds = setLogs.filter { it.exerciseIndex == index }.map { it.routineExerciseId }.toSet() + id
+                val heartRates = loggedIds.flatMap { exerciseSamples[it].orEmpty() }
                 WatchExerciseResultPayload(
                     routineExerciseId = id,
-                    completedSets = setLogs.count { it.routineExerciseId == id },
-                    exerciseSeconds = (activeMillis[id] ?: 0) / 1000,
+                    exerciseIndex = index,
+                    completedSets = setLogs.count { it.exerciseIndex == index },
+                    exerciseSeconds = (activeMillis[index] ?: 0) / 1000,
                     minHeartRate = heartRates.minOfOrNull { it.bpm },
                     maxHeartRate = heartRates.maxOfOrNull { it.bpm }
                 )
@@ -271,22 +292,23 @@ class WatchRepository(
                 HeartRateSamplePayload(bucket * HeartRateBucketMillis, values.map { it.bpm }.average().roundToInt())
             },
             heartRateWarnings = warnings.map { HeartRateSamplePayload(it.time, it.bpm) },
-            updatedAt = now
+            updatedAt = now,
+            exerciseWeights = session.weights()
         )
     }
 
-    // 세트마다 직전 세트 완료(또는 그 뒤 휴식 끝)부터 이 세트 완료까지를 운동한 시간으로 본다
+    // 세트마다 직전 세트 완료(또는 그 뒤 휴식 끝)부터 이 세트 완료까지를 운동한 시간으로 본다. 운동 순서 → millis
     private fun activeMillisByExercise(
         startedAt: Long,
         setLogs: List<SetLogEntity>,
         restLogs: List<RestLogEntity>
-    ): Map<Long, Long> {
+    ): Map<Int, Long> {
         val restEnds = restLogs.mapNotNull { it.endedAt }
-        val result = mutableMapOf<Long, Long>()
+        val result = mutableMapOf<Int, Long>()
         var boundary = startedAt
         setLogs.sortedBy { it.completedAt }.forEach { log ->
             val start = restEnds.filter { it in boundary..log.completedAt }.maxOrNull() ?: boundary
-            result[log.routineExerciseId] = (result[log.routineExerciseId] ?: 0) + (log.completedAt - start).coerceAtLeast(0)
+            result[log.exerciseIndex] = (result[log.exerciseIndex] ?: 0) + (log.completedAt - start).coerceAtLeast(0)
             boundary = log.completedAt
         }
         return result
@@ -305,7 +327,8 @@ class WatchRepository(
                     // 서버에 이전 기록 API가 없어 아직 보여주지 않는다
                     previous = null,
                     routineExerciseId = exercise.routineExerciseId,
-                    restSeconds = exercise.restSeconds
+                    restSeconds = exercise.restSeconds,
+                    weightRequired = exercise.weightRequired
                 )
             },
             restSeconds = restSeconds,
@@ -315,6 +338,8 @@ class WatchRepository(
         )
     }
 }
+
+private val WeightsSerializer = ListSerializer(WatchExerciseWeightPayload.serializer())
 
 private fun Long.toLocalDate(): LocalDate =
     java.time.Instant.ofEpochMilli(this).atZone(java.time.ZoneId.systemDefault()).toLocalDate()

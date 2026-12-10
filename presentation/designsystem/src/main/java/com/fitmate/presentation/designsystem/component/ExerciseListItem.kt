@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitmate.presentation.designsystem.theme.keepWordsTogether
+import com.fitmate.presentation.designsystem.theme.readAs
 import com.fitmate.presentation.designsystem.theme.Blue500
 import com.fitmate.presentation.designsystem.theme.BorderDefault
 import com.fitmate.presentation.designsystem.theme.FitMateTheme
@@ -116,7 +118,9 @@ fun ExerciseListItem(
                     text = name.keepWordsTogether(),
                     style = itemTextStyle(15.sp, 22.5.sp, FontWeight.Bold),
                     color = TextPrimary,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .readAs(name)
                 )
 
                 if (needWeight) {
@@ -197,7 +201,3 @@ private fun ExerciseListItemPreview() {
         }
     }
 }
-
-// 한글은 글자 단위로 줄바꿈되므로, 단어 안 글자 사이에 줄바꿈 금지 문자(U+2060)를 넣어 띄어쓰기에서만 줄이 바뀌게 한다
-private fun String.keepWordsTogether(): String =
-    split(" ").joinToString(" ") { word -> word.toList().joinToString("\u2060") }
