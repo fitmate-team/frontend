@@ -27,6 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import com.fitmate.presentation.workout.session.WorkoutCompletionFlow
+import com.fitmate.presentation.workout.result.NextWorkoutAdjustmentItem
+import com.fitmate.domain.model.WorkoutAdjustmentRecommendation
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -218,12 +223,18 @@ private fun FitMateNavHostContent(toastState: FitMateToastState) {
     // 루틴 탭에서 연 요일 상세 (요일 문구)
     var routineDetailDayLabel by remember { mutableStateOf("월") }
 
-    // 앱을 쓰는 동안 워치에서 운동이 끝나면 워치 기록 동기화 결과를 연다
+    // 워치에서 운동이 끝나면(앱이 꺼져 있었으면 앱을 열 때) 워치 기록 동기화 결과를 연다
     val watchSyncViewModel: WatchSyncViewModel = hiltViewModel()
     val latestWatchSession by watchSyncViewModel.latestSession.collectAsStateWithLifecycle()
+    val watchDifficultyState by watchSyncViewModel.difficultyState.collectAsStateWithLifecycle()
     LaunchedEffect(watchSyncViewModel) {
         watchSyncViewModel.finishedEvents.collect {
-            navController.navigate(Route.WATCH_SYNC_RESULT) { launchSingleTop = true }
+            // 로그인 전이거나 결과 / 마무리 화면에 이미 있으면 열지 않는다
+            snapshotFlow { isLoggedIn }.first { it == true }
+            val route = navController.currentDestination?.route
+            if (route != Route.WATCH_SYNC_RESULT && route != Route.WATCH_COMPLETION) {
+                navController.navigate(Route.WATCH_SYNC_RESULT) { launchSingleTop = true }
+            }
         }
     }
 
@@ -299,8 +310,100 @@ private fun FitMateNavHostContent(toastState: FitMateToastState) {
                 WatchSyncResultScreen(
                     syncedSetCount = latestWatchSession?.completedSetCount ?: 0,
                     onBack = { navController.popBackStack() },
-                    onViewResult = { navController.navigate(Route.RECORD) }
+                    onViewResult = {
+                        watchSyncViewModel.startCompletion()
+                        navController.navigate(Route.WATCH_COMPLETION) { launchSingleTop = true }
+                    }
                 )
+            }
+
+            // 워치 운동 마무리. 휴대폰 운동이 끝났을 때와 같은 흐름(WorkoutCompletionFlow)을 쓰고,
+            // 저장만 워치 기록(시간 / 세트 / 심박)에 고른 난이도를 담아 보낸다
+            composable(Route.WATCH_COMPLETION) { entry ->
+                val settingsViewModel: WorkoutSessionViewModel = hiltViewModel(entry)
+                val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(settingsViewModel) { settingsViewModel.loadAiTrainerSettings() }
+
+                val analysisViewModel: WorkoutAnalysisViewModel = hiltViewModel(entry)
+                val analysisState by analysisViewModel.uiState.collectAsStateWithLifecycle()
+                val workoutRecordId = watchDifficultyState.savedRecordId
+                val settings = settingsState.aiTrainerSettings
+
+                val goHome = {
+                    navController.navigate(Route.HOME) {
+                        popUpTo(Route.HOME) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                // 휴대폰 운동과 같이, 직접 선택 모드에서 적용에 성공하면 바로 홈으로 간다
+                LaunchedEffect(analysisState.isAdjustmentsApplied) {
+                    val isAutoApplyMode = settings.routineAdjustmentEnabled && settings.autoApplyEnabled
+                    if (analysisState.isAdjustmentsApplied && !isAutoApplyMode) {
+                        navController.getBackStackEntry(Route.HOME)
+                            .savedStateHandle[NEXT_ROUTINE_APPLIED] = true
+                        goHome()
+                    }
+                }
+
+                WorkoutCompletionFlow(
+                    onBack = { navController.popBackStack() },
+                    onFinish = { difficulty -> watchSyncViewModel.submitDifficulty(difficulty.apiValue) },
+                    isWorkoutSaved = workoutRecordId != null,
+                    onApplyAdjustments = { selectedItems ->
+                        val recommendation = analysisState.recommendation
+                        if (recommendation != null && workoutRecordId != null) {
+                            val request = adjustmentRequest(
+                                recommendation = recommendation,
+                                selectedItems = selectedItems,
+                                isAutoApply = settings.autoApplyEnabled
+                            )
+                            if (request == null) {
+                                goHome()
+                            } else {
+                                analysisViewModel.applyWorkoutRecommendations(
+                                    workoutRecordId = workoutRecordId,
+                                    request = request
+                                )
+                            }
+                        }
+                    },
+                    recommendation = analysisState.recommendation,
+                    isRecommendationLoading = analysisState.isRecommendationLoading,
+                    recommendationErrorMessage = analysisState.recommendationErrorMessage,
+                    onLoadRecommendation = {
+                        workoutRecordId?.let(analysisViewModel::loadWorkoutRecommendations)
+                    },
+                    isFinishing = watchDifficultyState.isSubmitting,
+                    finishErrorMessage = watchDifficultyState.errorMessage,
+                    analysis = analysisState.analysis,
+                    isAnalysisLoading = analysisState.isAnalysisLoading,
+                    analysisErrorMessage = analysisState.analysisErrorMessage,
+                    onLoadAnalysis = {
+                        workoutRecordId?.let(analysisViewModel::loadWorkoutAnalysis)
+                    },
+                    onResultDone = goHome,
+                    aiTrainerSettings = settings,
+                    isApplyingAdjustments = analysisState.isApplyingAdjustments,
+                    isAdjustmentsApplied = analysisState.isAdjustmentsApplied,
+                    applyErrorMessage = analysisState.applyErrorMessage,
+                    isAiTrainerSettingsLoading = settingsState.isAiTrainerSettingsLoading,
+                    aiTrainerSettingsErrorMessage = settingsState.aiTrainerSettingsErrorMessage,
+                    onRetryAiTrainerSettings = settingsViewModel::loadAiTrainerSettings
+                )
+
+                // 수동 적용 모드에서만 저장 실패 다이얼로그 표시 (휴대폰 운동과 같다)
+                if (!settings.autoApplyEnabled) {
+                    analysisState.applyErrorMessage?.let { message ->
+                        FitMateDialog(
+                            title = "운동 강도 저장 실패",
+                            message = message,
+                            showDismissButton = false,
+                            onConfirm = analysisViewModel::clearApplyError,
+                            onDismiss = analysisViewModel::clearApplyError
+                        )
+                    }
+                }
             }
 
             composable(Route.ROUTINE) {
@@ -1658,34 +1761,19 @@ private fun FitMateNavHostContent(toastState: FitMateToastState) {
 
                                 if (recommendation != null && uiState.isFinished) {
 
-                                    val selectedIds = selectedItems.map { it.id }.toSet()
-                                    val isAutoApply = uiState.aiTrainerSettings.autoApplyEnabled
-                                    val changes = recommendation.exercises.mapIndexed { index, exercise ->
-                                        index + 1 in selectedIds &&
-                                            (isAutoApply || exercise.current != exercise.recommended)
-                                    }
+                                    val request = adjustmentRequest(
+                                        recommendation = recommendation,
+                                        selectedItems = selectedItems,
+                                        isAutoApply = uiState.aiTrainerSettings.autoApplyEnabled
+                                    )
 
-                                    if (!isAutoApply && changes.none { it }) {
+                                    if (request == null) {
                                         navController.navigate(Route.HOME) {
                                             popUpTo(Route.HOME) { inclusive = false }
                                             launchSingleTop = true
                                         }
                                         return@WorkoutProgressScreen
                                     }
-
-                                    val request = ApplyWorkoutAdjustments(
-                                        exercises = recommendation.exercises.mapIndexed { index, exercise ->
-
-                                            ApplyWorkoutAdjustmentExercise(
-                                                exerciseId = exercise.exerciseId,
-                                                weightKg = exercise.recommended.weightKg,
-                                                reps = exercise.recommended.reps,
-                                                setCount = exercise.recommended.setCount,
-                                                durationSeconds = exercise.recommended.durationSeconds,
-                                                apply = changes[index]
-                                            )
-                                        }
-                                    )
 
                                     analysisViewModel.applyWorkoutRecommendations(
                                         workoutRecordId = workoutRecordId,
@@ -3311,4 +3399,31 @@ private fun NavGraphBuilder.myPageComposable(
 
         content(viewModel, state)
     }
+}
+
+
+// AI 추천 중 고른 변경사항을 다음 운동에 적용하는 요청. 직접 선택 모드에서 바꿀 게 없으면 null (바로 홈으로)
+private fun adjustmentRequest(
+    recommendation: WorkoutAdjustmentRecommendation,
+    selectedItems: List<NextWorkoutAdjustmentItem>,
+    isAutoApply: Boolean
+): ApplyWorkoutAdjustments? {
+    val selectedIds = selectedItems.map { it.id }.toSet()
+    val changes = recommendation.exercises.mapIndexed { index, exercise ->
+        index + 1 in selectedIds &&
+            (isAutoApply || exercise.current != exercise.recommended)
+    }
+    if (!isAutoApply && changes.none { it }) return null
+    return ApplyWorkoutAdjustments(
+        exercises = recommendation.exercises.mapIndexed { index, exercise ->
+            ApplyWorkoutAdjustmentExercise(
+                exerciseId = exercise.exerciseId,
+                weightKg = exercise.recommended.weightKg,
+                reps = exercise.recommended.reps,
+                setCount = exercise.recommended.setCount,
+                durationSeconds = exercise.recommended.durationSeconds,
+                apply = changes[index]
+            )
+        }
+    )
 }

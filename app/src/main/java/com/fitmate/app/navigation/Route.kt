@@ -30,6 +30,8 @@ object Route {
 
     // Home
     const val WATCH_SYNC_RESULT = "home/watch-sync-result"
+    // 워치 운동 마무리 (휴대폰 운동과 같은 난이도 → 신체 기록 → 분석 → 다음 운동 조정)
+    const val WATCH_COMPLETION = "home/watch-completion"
 
     // Routine
     // 루틴 만들기 화면을 묶는 그래프. 그래프 범위로 RoutineCreateViewModel을 공유한다

@@ -5,7 +5,6 @@ import com.fitmate.data.local.watch.WatchLocalDao
 import com.fitmate.domain.model.FinishWorkout
 import com.fitmate.domain.model.FinishWorkoutExercise
 import com.fitmate.domain.repository.WorkoutRepository
-import com.fitmate.wearprotocol.DEFAULT_HEART_RATE_LIMIT_BPM
 import com.fitmate.wearprotocol.TodayWorkoutMessage
 import com.fitmate.wearprotocol.WatchWorkoutPayload
 import com.fitmate.wearprotocol.WatchSessionStatus
@@ -19,17 +18,12 @@ import javax.inject.Inject
 
 private const val TAG = "FitMateWatchUpload"
 
-// 워치에는 체감 난이도 화면이 없어 심박으로 정한다.
-// 심박 경고가 떴거나 기준 심박을 넘었으면 "거의 한계였어요", 아니면 "적당히 힘들었어요"
-private const val DIFFICULTY_APPROPRIATE = "APPROPRIATE"
-private const val DIFFICULTY_NEAR_LIMIT = "NEAR_LIMIT"
-
 private val ServerZone: ZoneId = ZoneId.of("Asia/Seoul")
 private val EndedAtFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 
 // 워치 운동을 서버 운동 기록으로 올린다 (휴대폰에서 운동할 때와 같은 시작 → 종료 API)
 // - 워치에서 운동을 시작한 기록이 오면 운동 시작 API로 서버 기록 ID를 받아 둔다
-// - 끝난 기록이 오면 운동 종료 API로 시간 / 세트 / 심박을 보낸다
+// - 끝난 기록은 사용자가 휴대폰 난이도 화면에서 체감 난이도를 고른 뒤에 운동 종료 API로 시간 / 세트 / 심박과 함께 보낸다
 // 실패하면 로컬 DB에 남겨 두고, 다음에 워치 기록을 받거나 앱을 열 때 다시 보낸다
 class WatchServerUploader @Inject constructor(
     private val dao: WatchLocalDao,
@@ -40,6 +34,19 @@ class WatchServerUploader @Inject constructor(
 
     suspend fun syncPending() = lock.withLock {
         dao.getPendingUploadSessionIds().forEach { syncLocked(it) }
+    }
+
+    // 난이도 화면에서 고른 체감 난이도로 운동 종료 API를 보낸다. 성공하면 서버 운동 기록 ID
+    suspend fun submitDifficulty(sessionId: String, perceivedDifficulty: String): Result<Long> = lock.withLock {
+        dao.setPerceivedDifficulty(sessionId, perceivedDifficulty)
+        syncLocked(sessionId)
+        val session = dao.getSession(sessionId)
+        val recordId = session?.serverRecordId
+        if (session?.uploadedAt != null && recordId != null) {
+            Result.success(recordId)
+        } else {
+            Result.failure(IllegalStateException(session?.uploadError ?: "운동 기록 저장 실패"))
+        }
     }
 
     private suspend fun syncLocked(sessionId: String) {
@@ -59,6 +66,8 @@ class WatchServerUploader @Inject constructor(
             }
 
         if (session.status != WatchSessionStatus.FINISHED.name) return
+        // 체감 난이도를 아직 안 골랐으면 종료는 미룬다 (워치 결과 화면 → 난이도 화면에서 보낸다)
+        val perceivedDifficulty = session.perceivedDifficulty ?: return
 
         val results = dao.getExerciseResults(sessionId)
         // 수행 시간은 서버 필수값. 워치가 잰 시간이 없으면(예전 기록) 시간 운동은 계획 시간으로 채운다
@@ -66,9 +75,6 @@ class WatchServerUploader @Inject constructor(
         val plannedDurations = plannedWorkout?.exercises.orEmpty().mapNotNull { exercise ->
             exercise.durationSeconds?.let { exercise.routineExerciseId to it }
         }.toMap()
-        val heartRateLimit = plannedWorkout?.heartRateLimitBpm ?: DEFAULT_HEART_RATE_LIMIT_BPM
-        val overHeartRateLimit = dao.getHeartRates(sessionId).any { it.warning } ||
-            (session.maxHeartRate ?: 0) >= heartRateLimit
         val request = FinishWorkout(
             dailyRoutineId = session.dailyRoutineId,
             workoutRecordId = recordId,
@@ -93,7 +99,7 @@ class WatchServerUploader @Inject constructor(
                     maxHeartRate = result.maxHeartRate
                 )
             },
-            perceivedDifficulty = if (overHeartRateLimit) DIFFICULTY_NEAR_LIMIT else DIFFICULTY_APPROPRIATE
+            perceivedDifficulty = perceivedDifficulty
         )
         workoutRepository.finishWorkout(request)
             .onSuccess {
@@ -106,7 +112,7 @@ class WatchServerUploader @Inject constructor(
             }
     }
 
-    // 워치에 보낸 오늘 운동 (시간 운동의 계획 시간 / 심박 기준)
+    // 워치에 보낸 오늘 운동 (시간 운동의 계획 시간)
     private suspend fun plannedWorkout(dailyRoutineId: Long): WatchWorkoutPayload? {
         val json = dao.getWorkoutPush()?.payloadJson ?: return null
         val workout = runCatching { WearJson.decodeFromString(TodayWorkoutMessage.serializer(), json) }

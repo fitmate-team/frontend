@@ -44,7 +44,9 @@ data class WatchSessionEntity(
     // 운동 시작 API를 부른 시각. 서버는 종료 시각이 이보다 빠르면 거절한다
     val serverStartedAt: Long? = null,
     val uploadedAt: Long? = null,
-    val uploadError: String? = null
+    val uploadError: String? = null,
+    // 휴대폰 난이도 화면에서 고른 체감 난이도 (서버 값). 고르기 전에는 운동 종료 API를 보내지 않는다
+    val perceivedDifficulty: String? = null
 )
 
 @Entity(
@@ -112,6 +114,9 @@ interface WatchLocalDao {
     @Query("UPDATE watch_session SET uploadedAt = :uploadedAt, uploadError = NULL WHERE sessionId = :sessionId")
     suspend fun markUploaded(sessionId: String, uploadedAt: Long)
 
+    @Query("UPDATE watch_session SET perceivedDifficulty = :difficulty WHERE sessionId = :sessionId")
+    suspend fun setPerceivedDifficulty(sessionId: String, difficulty: String)
+
     @Query("UPDATE watch_session SET uploadError = :error WHERE sessionId = :sessionId")
     suspend fun setUploadError(sessionId: String, error: String)
 
@@ -174,7 +179,7 @@ interface WatchLocalDao {
         WatchHeartRateEntity::class,
         WatchWorkoutPushEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class WatchLocalDatabase : RoomDatabase() {
@@ -183,7 +188,7 @@ abstract class WatchLocalDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): WatchLocalDatabase =
             Room.databaseBuilder(context, WatchLocalDatabase::class.java, "fitmate_watch_phone.db")
-                .addMigrations(Migration1To2, Migration2To3, Migration3To4)
+                .addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5)
                 .build()
 
         // 2: 서버 업로드 상태
@@ -206,6 +211,13 @@ abstract class WatchLocalDatabase : RoomDatabase() {
         private val Migration3To4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE watch_session ADD COLUMN serverStartedAt INTEGER")
+            }
+        }
+
+        // 5: 사용자가 고른 체감 난이도
+        private val Migration4To5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE watch_session ADD COLUMN perceivedDifficulty TEXT")
             }
         }
     }

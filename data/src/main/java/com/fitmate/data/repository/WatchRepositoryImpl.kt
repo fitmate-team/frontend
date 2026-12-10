@@ -114,6 +114,9 @@ class WatchRepositoryImpl @Inject constructor(
 
     override suspend fun uploadPendingSessions() = uploader.syncPending()
 
+    override suspend fun submitDifficulty(sessionId: String, perceivedDifficulty: String): Result<Long> =
+        uploader.submitDifficulty(sessionId, perceivedDifficulty)
+
     // 워치에 운동 화면을 열라고 메시지를 보낸다. 워치 FitMate의 리스너 서비스가 받아서 앱을 연다.
     // (RemoteActivityHelper는 휴대폰에 예전 Wear OS 앱이 있어야 동작해서, 새 컴패니언 / Galaxy Wearable에서는 전달되지 않는다)
     override suspend fun openWorkoutOnWatch(): WatchOpenResult =
@@ -230,7 +233,9 @@ class WatchRepositoryImpl @Inject constructor(
                 WatchExerciseResult(it.routineExerciseId, it.completedSets, it.minHeartRate, it.maxHeartRate, it.exerciseSeconds)
             },
             heartRates = heartRates.filterNot { it.warning }.map { WatchHeartRate(it.time, it.bpm) },
-            heartRateWarnings = heartRates.filter { it.warning }.map { WatchHeartRate(it.time, it.bpm) }
+            heartRateWarnings = heartRates.filter { it.warning }.map { WatchHeartRate(it.time, it.bpm) },
+            uploaded = session.uploadedAt != null,
+            perceivedDifficulty = session.perceivedDifficulty
         )
     }
 
@@ -258,7 +263,8 @@ class WatchRepositoryImpl @Inject constructor(
                 serverRecordId = saved?.serverRecordId,
                 serverStartedAt = saved?.serverStartedAt,
                 uploadedAt = saved?.uploadedAt,
-                uploadError = saved?.uploadError
+                uploadError = saved?.uploadError,
+                perceivedDifficulty = saved?.perceivedDifficulty
             ),
             exercises = payload.exercises.map {
                 WatchExerciseResultEntity(
