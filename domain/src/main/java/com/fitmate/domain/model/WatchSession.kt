@@ -18,8 +18,15 @@ data class WatchSession(
     val exercises: List<WatchExerciseResult>,
     // 10초 평균 심박
     val heartRates: List<WatchHeartRate>,
-    val heartRateWarnings: List<WatchHeartRate>
-)
+    val heartRateWarnings: List<WatchHeartRate>,
+    // 서버에 운동 종료까지 보냈는지
+    val uploaded: Boolean = false,
+    // 휴대폰 난이도 화면에서 고른 체감 난이도 (서버 값). 고르기 전이면 null
+    val perceivedDifficulty: String? = null
+) {
+    // 끝났지만 아직 체감 난이도를 안 골라 서버에 저장되지 않은 운동
+    val awaitingDifficulty: Boolean get() = finished && !uploaded && perceivedDifficulty == null
+}
 
 data class WatchExerciseResult(
     val routineExerciseId: Long,

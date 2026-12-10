@@ -31,6 +31,10 @@ android {
             )
         }
     }
+    // 단위 테스트에서 android.util.Log 같은 안드로이드 API를 부르면 기본값을 돌려준다 (에뮬레이터 없이 JVM에서 실행)
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

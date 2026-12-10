@@ -22,6 +22,9 @@ interface WatchRepository {
     // 서버에 아직 못 올린 워치 운동을 다시 올린다
     suspend fun uploadPendingSessions()
 
+    // 워치 운동에 고른 체감 난이도를 담아 서버에 운동 종료를 보낸다. 성공하면 서버 운동 기록 ID
+    suspend fun submitDifficulty(sessionId: String, perceivedDifficulty: String): Result<Long>
+
     // 그 루틴으로 워치에서 한 가장 최근 운동. 운동 종료 요청의 심박수(min / max)를 채울 때 쓴다
     suspend fun getLatestSession(dailyRoutineId: Long): WatchSession?
 }
